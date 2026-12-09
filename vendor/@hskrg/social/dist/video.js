@@ -9,12 +9,13 @@ import {
   logVideoBeatManifest,
   planVideoBeats,
   renderCaptionOverlayPng,
+  renderCtaBannerOnStill,
   shortOfferLabel,
   splitCopyLines,
   spokenClauseForBeat,
   verbatimClause,
   voiceoverFromBeats
-} from "./chunk-LOOY4L3A.js";
+} from "./chunk-BQLV44BU.js";
 import {
   frameShift,
   measureVideoShake,
@@ -22,11 +23,12 @@ import {
   parseVideoSize,
   shakeFromGrayFrames,
   shakeFromShifts
-} from "./chunk-4GV2CHHK.js";
+} from "./chunk-F4VNMWBX.js";
 import {
   expandLongFormVoiceover,
-  lengthenShortVoiceover
-} from "./chunk-WVC4IQXW.js";
+  lengthenShortVoiceover,
+  longFormWordTarget
+} from "./chunk-TDXGAGMQ.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -38,30 +40,52 @@ import {
   ffmpegAvailable,
   resolveFfmpegPath
 } from "./chunk-YKQB2PL4.js";
-import "./chunk-NVNZTKO4.js";
-import "./chunk-P7U4QICK.js";
+import {
+  measureVideoFile
+} from "./chunk-5HFSGF56.js";
+import "./chunk-4WRNYAFL.js";
+import "./chunk-N6E3ZEBT.js";
 import {
   assertSocialProductionEnabled
-} from "./chunk-NSZIHZGR.js";
+} from "./chunk-TYLEMFN3.js";
 import {
   APPROVED_VIDEO_PREFIX,
+  SOCIAL_PACKAGE_VERSION,
   SOCIAL_VIDEO_RENDER_VERSION,
   UNAPPROVED_VIDEO_PREFIX,
   UNAPPROVED_VIDEO_RETENTION_MS,
   approvedVideoKey,
   moveVideoToApprovedPrefix,
+  platformRenderSourceMeta,
   rewriteVideoUrl,
   unapprovedVideoKeysToDelete,
   videoObjectKey
-} from "./chunk-X3AH7HJ6.js";
+} from "./chunk-PJKTVM23.js";
 import {
   VIDEO_SHAKE_MAX_PX,
   videoShakeMessage
-} from "./chunk-4YJTYG4G.js";
+} from "./chunk-ZNYEEUKC.js";
 import {
+  AF_PANEL_MAX_UPSCALE,
+  EDGE_CLIP_MAX_ROWS,
+  EDGE_STEP,
+  KEN_BURNS_SUPERSAMPLE,
+  LEGIBILITY_FRAME,
+  LONG_SCRIPT_WORDS,
+  LONG_TARGET_SECONDS,
+  MAX_PANEL_UPSCALE,
+  MIN_TEXT_PX_AT_1080,
   NATURAL_WORDS_PER_SECOND,
+  PACE_CONTENT_BANDS,
+  PACE_FORMAT_BANDS,
+  PACE_HOOK_MAX_WPS,
+  PACE_HOOK_SECONDS,
+  PANEL_FULL_WIDTH_MIN_CROP,
+  PANEL_MAX_FILL,
+  PANEL_TARGET_TEXT_PX_AT_1080,
   SHORT_MAX_SECONDS,
   SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_CONTENT_SHARE,
   SHORT_MIN_SCENE_SECONDS,
   SHORT_MIN_SECONDS,
   SHORT_SCRIPT_HOW_TO_PASS,
@@ -69,15 +93,78 @@ import {
   SHORT_SCRIPT_WORDS,
   SHORT_TARGET_SECONDS,
   SHORT_VOICE_CHARS,
+  SOCIAL_BODY_SECONDS,
+  SOCIAL_CONTENT_TYPES,
+  SOCIAL_CTA_END_SECONDS,
+  SOCIAL_HOOK_SECONDS,
+  SOCIAL_VIDEO_END_BUFFER_SECONDS,
+  SOCIAL_VIDEO_HEIGHT,
+  SOCIAL_VIDEO_LAYOUTS,
+  SOCIAL_VIDEO_WIDTH,
+  TEXT_RUN_TO_FONT,
+  UI_BODY_TEXT_CSS_PX,
+  UI_FOCAL_Y,
+  UI_GUTTER_FRACTION,
+  UI_PAN_START,
+  UI_PAN_TRAVEL,
+  UI_STILL_CAPTURE_VIEWPORT,
+  UI_STILL_ZOOM_END,
+  VOICEOVER_PAUSE_COMMA_MS,
+  VOICEOVER_PAUSE_SENTENCE_MS,
+  buildEdgeIndex,
+  captionCuesFromVoiceover,
+  captionsFromSpokenVoiceover,
+  chunkCaptionLine,
+  containCropPanel,
+  contentTypeOfMeta,
   countScriptWords,
+  coverCropPanel,
+  crispTextRows,
+  edgeRowsAtCut,
   estimateSpokenSeconds,
+  imageSizeFromBytes,
+  inferUiPixelRatio,
+  injectSsmlBreaksEscaped,
   isShortVideo,
+  longScriptGateFor,
+  longScriptRetrySteps,
+  measureCrispText,
+  measureSmallText,
   paceOverLimitText,
+  panelCropPanel,
+  panelFitWidth,
+  panelTextPx,
+  parseFfmpegVideoSize,
+  placementScale,
+  planVerticalSource,
+  postPaceBand,
+  renderFeatureSummary,
+  resolveCtaEndSeconds,
+  resolveSocialVideoLayout,
+  resolveSocialVideoTimeline,
+  scaleCropFilter,
+  sceneCropPanel,
+  scriptWordTarget,
+  shortLegibilityFacts,
+  shortLegibilityProblem,
   shortPaceVerdict,
   shortScriptFits,
   shortScriptGate,
-  voiceoverScriptOf
-} from "./chunk-GSJLT2ZV.js";
+  shortScriptGateFor,
+  snapPanelToTextGaps,
+  socialContentTypeOf,
+  splitVoiceoverPhrases,
+  textClippedAtEdges,
+  textLineRuns,
+  textPxAt1080,
+  uiStillPanOffsets,
+  voicePaceBand,
+  voicePaceHookMax,
+  voicePaceVerdict,
+  voiceoverScriptOf,
+  withEndCardText,
+  wordGapPx
+} from "./chunk-H4H2ET7G.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
@@ -85,7 +172,7 @@ import {
 import {
   brandDisplayName,
   ffmpegConformArgs
-} from "./chunk-4HXT5SG5.js";
+} from "./chunk-VWYTJOEE.js";
 import "./chunk-OFA4A62T.js";
 import {
   __objRest,
@@ -136,22 +223,22 @@ function isShortForm(input) {
 }
 function socialVideoDurationIssue(input) {
   if (typeof input.durationMs !== "number" || !Number.isFinite(input.durationMs)) return null;
-  const sec = input.durationMs / 1e3;
+  const sec2 = input.durationMs / 1e3;
   if (isLongForm(input)) {
-    if (sec < 55) {
-      return `Long-form cut is only ${sec.toFixed(1)}s. Need 60 to 90s. Generate video again (do not Approve).`;
+    if (sec2 < 55) {
+      return `Long-form cut is only ${sec2.toFixed(1)}s. Need 60 to 90s. Generate video again (do not Approve).`;
     }
-    if (sec > 95) {
-      return `Long-form cut is ${sec.toFixed(1)}s. Cap is about 90s. Generate video again (do not Approve).`;
+    if (sec2 > 95) {
+      return `Long-form cut is ${sec2.toFixed(1)}s. Cap is about 90s. Generate video again (do not Approve).`;
     }
     return null;
   }
   if (isShortForm(input)) {
-    if (sec < SHORT_MIN_SECONDS) {
-      return `Short cut is only ${sec.toFixed(1)}s. Need 30 to 45s (at least ${SHORT_MIN_SECONDS}s) at a natural pace: lengthen the script to 70 to 110 words, then Generate video again (do not Approve).`;
+    if (sec2 < SHORT_MIN_SECONDS) {
+      return `Short cut is only ${sec2.toFixed(1)}s. Need 30 to 45s (at least ${SHORT_MIN_SECONDS}s) at a natural pace: lengthen the script to 70 to 110 words, then Generate video again (do not Approve).`;
     }
-    if (sec > SHORT_MAX_SECONDS + 2) {
-      return `Short cut is ${sec.toFixed(1)}s. Need 30 to 45s (max ${SHORT_MAX_SECONDS}s). Generate video again (do not Approve).`;
+    if (sec2 > SHORT_MAX_SECONDS + 2) {
+      return `Short cut is ${sec2.toFixed(1)}s. Need 30 to 45s (max ${SHORT_MAX_SECONDS}s). Generate video again (do not Approve).`;
     }
     return null;
   }
@@ -254,251 +341,13 @@ import { tmpdir as tmpdir2 } from "os";
 import { createHash, randomUUID as randomUUID2 } from "crypto";
 import { spawn, spawnSync as spawnSync2 } from "child_process";
 
-// src/video/voiceover-pauses.ts
-var VOICEOVER_PAUSE_SENTENCE_MS = 300;
-var VOICEOVER_PAUSE_COMMA_MS = 150;
-var SOCIAL_VIDEO_END_BUFFER_SECONDS = 0.5;
-function splitVoiceoverPhrases(text) {
-  const raw = (text || "").replace(/\s+/g, " ").trim();
-  if (!raw) return [];
-  const phrases = [];
-  let buf = "";
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    buf += ch;
-    if (ch === "." || ch === "?" || ch === "!") {
-      const next = raw[i + 1];
-      if (next && /[A-Za-z0-9]/.test(next)) continue;
-      const trimmed = buf.trim();
-      if (trimmed) {
-        phrases.push({ text: trimmed, pauseAfterMs: VOICEOVER_PAUSE_SENTENCE_MS });
-      }
-      buf = "";
-    } else if (ch === ",") {
-      const trimmed = buf.trim();
-      if (trimmed) {
-        phrases.push({ text: trimmed, pauseAfterMs: VOICEOVER_PAUSE_COMMA_MS });
-      }
-      buf = "";
-    }
-  }
-  const tail = buf.trim();
-  if (tail) phrases.push({ text: tail, pauseAfterMs: 0 });
-  const merged = [];
-  for (const p of phrases) {
-    const words = p.text.replace(/[^\w\s]/g, "").trim().split(/\s+/).filter(Boolean);
-    if (merged.length && words.length === 1) {
-      const prev = merged[merged.length - 1];
-      merged[merged.length - 1] = {
-        text: `${prev.text} ${p.text}`.replace(/\s+/g, " ").trim(),
-        pauseAfterMs: Math.max(prev.pauseAfterMs, p.pauseAfterMs)
-      };
-    } else {
-      merged.push(p);
-    }
-  }
-  return merged;
-}
-function injectSsmlBreaksEscaped(escapedPlain) {
-  return escapedPlain.replace(/([.!?])(\s+|$)/g, `$1<break time="${VOICEOVER_PAUSE_SENTENCE_MS}ms"/>$2`).replace(/(,)(\s+)/g, `$1<break time="${VOICEOVER_PAUSE_COMMA_MS}ms"/>$2`);
-}
-function captionsFromSpokenVoiceover(voiceover, maxChars = 96) {
-  const raw = (voiceover || "").replace(/\s+/g, " ").trim();
-  if (!raw) return "";
-  const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
-  let out = "";
-  for (const sentence of sentences) {
-    const piece = sentence.trim();
-    if (!piece) continue;
-    const next = out ? `${out} ${piece}` : piece;
-    if (next.length > maxChars) {
-      if (!out) return piece.slice(0, maxChars).trim();
-      break;
-    }
-    out = next;
-    if (out.length >= 48) break;
-  }
-  return out || raw.slice(0, maxChars).trim();
-}
-function chunkCaptionLine(text, maxChars = 68) {
-  const raw = (text || "").replace(/\s+/g, " ").trim();
-  if (!raw) return [];
-  if (raw.length <= maxChars) return [raw];
-  const words = raw.split(" ");
-  const chunks = [];
-  let buf = "";
-  for (const word of words) {
-    const next = buf ? `${buf} ${word}` : word;
-    if (next.length > maxChars && buf) {
-      chunks.push(buf);
-      buf = word;
-    } else {
-      buf = next;
-    }
-  }
-  if (buf) chunks.push(buf);
-  while (chunks.length > 1 && chunks[chunks.length - 1].length < 18) {
-    const tail = chunks.pop();
-    chunks[chunks.length - 1] = `${chunks[chunks.length - 1]} ${tail}`;
-  }
-  return chunks;
-}
-function captionCuesFromVoiceover(voiceover, totalSeconds, opts) {
-  var _a, _b;
-  const raw = (voiceover || "").replace(/\s+/g, " ").trim();
-  const total = Number.isFinite(totalSeconds) ? Math.max(0, totalSeconds) : 0;
-  if (!raw || total <= 0) return [];
-  const maxChars = (_a = opts == null ? void 0 : opts.maxChars) != null ? _a : 68;
-  const mute = Math.max(0, (_b = opts == null ? void 0 : opts.muteLastSeconds) != null ? _b : 0);
-  const speakWindow = Math.max(0.5, total - mute);
-  const maxCues = (opts == null ? void 0 : opts.maxCues) != null && Number.isFinite(opts.maxCues) ? Math.max(1, Math.floor(opts.maxCues)) : Infinity;
-  const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [raw];
-  let chunks = sentences.flatMap((s) => chunkCaptionLine(s.trim(), maxChars)).map((t2) => t2.trim()).filter(Boolean);
-  if (!chunks.length) return [];
-  if (chunks.length > maxCues) {
-    const head = chunks.slice(0, maxCues - 1);
-    const tail = chunks.slice(maxCues - 1).join(" ");
-    chunks = [...head, tail];
-  }
-  const weights = chunks.map((c) => Math.max(8, c.length));
-  const weightSum = weights.reduce((a, b) => a + b, 0);
-  const cues = [];
-  let t = 0;
-  for (let i = 0; i < chunks.length; i++) {
-    const share = weights[i] / weightSum;
-    let dur = Math.round(speakWindow * share * 100) / 100;
-    if (i < chunks.length - 1) dur = Math.max(1.1, dur);
-    const startSec = Math.round(t * 100) / 100;
-    let endSec = Math.round((t + dur) * 100) / 100;
-    if (i === chunks.length - 1) endSec = Math.round(speakWindow * 100) / 100;
-    if (endSec <= startSec) endSec = Math.min(speakWindow, startSec + 1.1);
-    cues.push({ text: chunks[i], startSec, endSec });
-    t = endSec;
-  }
-  return cues;
-}
-
-// src/video/layout.ts
-var SOCIAL_VIDEO_LAYOUTS = {
-  "9:16": {
-    id: "9:16",
-    // 720p vertical keeps FFmpeg + caption stills under Render starter/standard RAM.
-    width: 720,
-    height: 1280,
-    // PLAT-860: Shorts run 30 to 45 s at a natural pace (70 to 110 words). Preflight fails a
-    // Short under 25 s (video.min-duration); the floor here only pads the CTA hold.
-    defaultSeconds: 35,
-    minSeconds: 12,
-    // Hard Shorts/Reels/TikTok cap.
-    maxSeconds: 60,
-    hookShare: 0.2,
-    targetSeconds: { min: 30, max: 45 }
-  },
-  "16:9": {
-    id: "16:9",
-    // 720p keeps long-form FFmpeg + caption PNGs under Vercel function RAM.
-    width: 1280,
-    height: 720,
-    defaultSeconds: 60,
-    minSeconds: 60,
-    maxSeconds: 90,
-    hookShare: 0.15,
-    targetSeconds: { min: 60, max: 90 }
-  }
-};
-var SOCIAL_VIDEO_WIDTH = SOCIAL_VIDEO_LAYOUTS["9:16"].width;
-var SOCIAL_VIDEO_HEIGHT = SOCIAL_VIDEO_LAYOUTS["9:16"].height;
-var SOCIAL_HOOK_SECONDS = 3;
-var SOCIAL_BODY_SECONDS = 12;
-var SOCIAL_CTA_END_SECONDS = 3;
-function resolveCtaEndSeconds(totalSeconds) {
-  const total = Number.isFinite(totalSeconds) ? totalSeconds : 0;
-  if (total < 10) return 0;
-  return Math.min(SOCIAL_CTA_END_SECONDS, Math.max(2, Math.round(total * 0.2 * 10) / 10));
-}
-function resolveSocialVideoLayout(aspectRatio) {
-  const key = (aspectRatio || "").trim();
-  if (key === "16:9") return SOCIAL_VIDEO_LAYOUTS["16:9"];
-  return SOCIAL_VIDEO_LAYOUTS["9:16"];
-}
-function resolveSocialVideoTimeline(input) {
-  void input.padShortVoiceover;
-  const layout = resolveSocialVideoLayout(input.aspectRatio);
-  const vo = Number.isFinite(input.voiceoverSeconds) ? Math.max(0, input.voiceoverSeconds) : 0;
-  let total = input.totalSeconds && input.totalSeconds > 0 ? input.totalSeconds : vo > 0 ? (
-    // 9:16: spoken length + short end buffer (breathing room, no forced 15s floor).
-    layout.id === "9:16" ? vo + SOCIAL_VIDEO_END_BUFFER_SECONDS : vo
-  ) : layout.defaultSeconds;
-  let padded = false;
-  const stretched = false;
-  let trimmed = false;
-  if (layout.id === "9:16" && vo > 0 && !input.totalSeconds) {
-    padded = SOCIAL_VIDEO_END_BUFFER_SECONDS > 0;
-  }
-  if (layout.minSeconds > 0 && total < layout.minSeconds) {
-    total = layout.minSeconds;
-    padded = true;
-  }
-  if (layout.maxSeconds != null && total > layout.maxSeconds) {
-    total = layout.maxSeconds;
-    trimmed = vo > layout.maxSeconds;
-  }
-  total = Math.round(total * 10) / 10;
-  let hookSeconds = Math.round(total * layout.hookShare * 10) / 10;
-  if (hookSeconds < 1) hookSeconds = 1;
-  if (hookSeconds > total - 1) hookSeconds = Math.max(1, total - 1);
-  let ctaEndSeconds = resolveCtaEndSeconds(total);
-  let bodySeconds = Math.round((total - hookSeconds - ctaEndSeconds) * 10) / 10;
-  if (bodySeconds < 1) {
-    ctaEndSeconds = 0;
-    bodySeconds = Math.round((total - hookSeconds) * 10) / 10;
-  }
-  return {
-    layout,
-    width: layout.width,
-    height: layout.height,
-    totalSeconds: Math.round((hookSeconds + bodySeconds + ctaEndSeconds) * 10) / 10,
-    hookSeconds,
-    bodySeconds,
-    ctaEndSeconds,
-    voiceoverSeconds: vo,
-    padded,
-    stretched,
-    trimmed
-  };
-}
-function scaleCropFilter(width, height, zoom = 1) {
-  const tw = Math.round(width * zoom);
-  const th = Math.round(height * zoom);
-  return `scale=${tw}:${th}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
-}
-
-// src/video/ui-still.ts
-var UI_STILL_CAPTURE_VIEWPORT = { width: 720, height: 1280 };
-var UI_STILL_ZOOM_END = 1.06;
-var UI_PAN_TRAVEL = 0.14;
-var UI_PAN_START = (1 - UI_PAN_TRAVEL) / 2;
-var UI_GUTTER_FRACTION = 0.18;
-var UI_FOCAL_Y = 0.35;
-function uiStillPanOffsets(overflow) {
-  const span = Math.max(0, overflow);
-  const inset = span * UI_GUTTER_FRACTION;
-  const travel = Math.min(span * UI_PAN_TRAVEL, Math.max(0, span - inset * 2));
-  const lo = inset;
-  const hi = Math.max(inset, span - inset);
-  const center = span / 2;
-  const start = Math.min(hi, Math.max(lo, center - travel / 2));
-  const end = Math.min(hi, Math.max(lo, center + travel / 2));
-  return { start, end };
-}
-var KEN_BURNS_SUPERSAMPLE = 4;
-
 // src/video/assemble.ts
 import { mkdir, readFile, rm, unlink, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { randomUUID } from "crypto";
 import { spawnSync } from "child_process";
+var TWO_STILL_ZOOM = { hook: 1.12, body: 1.18, cta: 1 };
 function escapeDrawtext(text) {
   return (text || "").replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\\'").replace(/%/g, "\\%").trim().slice(0, 120);
 }
@@ -530,7 +379,7 @@ function atempoChain(rate) {
   return parts.length ? parts.join(",") : "atempo=1";
 }
 function buildVerticalFilterGraph(opts) {
-  var _a, _b;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   void opts.captions;
   void opts.padShortVoiceover;
   const w = (_a = opts.width) != null ? _a : SOCIAL_VIDEO_WIDTH;
@@ -539,12 +388,12 @@ function buildVerticalFilterGraph(opts) {
   const total = opts.hookSeconds + opts.bodySeconds + cta;
   const vo = opts.voiceoverSeconds != null && Number.isFinite(opts.voiceoverSeconds) ? Math.max(0, opts.voiceoverSeconds) : total;
   const fps = w >= 1280 && h <= 720 ? 24 : 30;
-  const pan = (idx, seconds, zoom) => {
+  const pan = (idx, seconds, zoom, range = [0, 1]) => {
     const K = KEN_BURNS_SUPERSAMPLE;
     const overW = Math.round(w * zoom) * K;
     const overH = Math.round(h * zoom) * K;
     const dur = Math.max(0.1, seconds);
-    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p,crop=${w * K}:${h * K}:x='max(0\\,min(iw-ow\\,(iw-ow)*t/${dur}))':y='(ih-oh)/2',scale=${w}:${h}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
+    return `[${idx}:v]scale=${overW}:${overH}:force_original_aspect_ratio=increase,format=yuv420p,crop=${w * K}:${h * K}:x='max(0\\,min(iw-ow\\,(iw-ow)*(${range[0]}+${(range[1] - range[0]).toFixed(4)}*t/${dur})))':y='(ih-oh)/2',scale=${w}:${h}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS[v${idx}]`;
   };
   const audioIdx = cta > 0 ? 3 : 2;
   let audio;
@@ -555,11 +404,11 @@ function buildVerticalFilterGraph(opts) {
   } else {
     audio = `[${audioIdx}:a]aresample=44100,asetpts=PTS-STARTPTS[aout]`;
   }
-  const parts = [pan(0, opts.hookSeconds, 1.12), pan(1, opts.bodySeconds, 1.18)];
+  const parts = [pan(0, opts.hookSeconds, (_d = (_c = opts.zooms) == null ? void 0 : _c.hook) != null ? _d : TWO_STILL_ZOOM.hook, (_e = opts.pans) == null ? void 0 : _e.hook), pan(1, opts.bodySeconds, (_g = (_f = opts.zooms) == null ? void 0 : _f.body) != null ? _g : TWO_STILL_ZOOM.body, (_h = opts.pans) == null ? void 0 : _h.body)];
   const cues = opts.captionCues || [];
   const baseLabel = cues.length ? "vbase" : "vout";
   if (cta > 0) {
-    parts.push(pan(2, cta, 1.1), `[v0][v1][v2]concat=n=3:v=1:a=0[${baseLabel}]`);
+    parts.push(pan(2, cta, TWO_STILL_ZOOM.cta), `[v0][v1][v2]concat=n=3:v=1:a=0[${baseLabel}]`);
   } else {
     parts.push(`[v0][v1]concat=n=2:v=1:a=0[${baseLabel}]`);
   }
@@ -582,7 +431,7 @@ function buildVerticalFilterGraph(opts) {
   return parts.join(";");
 }
 async function assembleVerticalVideo(input) {
-  var _a, _b, _c;
+  var _a, _b, _c, _d, _e;
   if (!((_a = input.hookStill) == null ? void 0 : _a.length)) throw new Error("hookStill is required");
   if (!((_b = input.bodyStill) == null ? void 0 : _b.length)) throw new Error("bodyStill is required");
   if (!((_c = input.voiceoverMp3) == null ? void 0 : _c.length)) throw new Error("voiceoverMp3 is required");
@@ -601,6 +450,7 @@ async function assembleVerticalVideo(input) {
   await writeFile(audioPath, input.voiceoverMp3);
   const ffmpegPath = await ensureFfmpegPath();
   const voSeconds = probeMediaDurationSeconds(ffmpegPath, audioPath);
+  const stillGeom = layout.id === "9:16" ? { hook: stillText(ffmpegPath, hookPath, input.hookStill), body: stillText(ffmpegPath, bodyPath, input.bodyStill) } : null;
   let timeline;
   if (input.hookSeconds != null && input.bodySeconds != null) {
     const total = input.hookSeconds + input.bodySeconds;
@@ -629,17 +479,20 @@ async function assembleVerticalVideo(input) {
       ctaEndSeconds: 0
     });
   }
+  let ctaBanner = null;
   if (timeline.ctaEndSeconds > 0 && ctaText) {
-    const ctaStill = await burnCtaBannerOnStill(input.bodyStill, {
+    const drawnCta = await renderCtaBannerOnStill(input.bodyStill, {
       ctaText,
       accentColor: input.accentColor || void 0,
       // Tap / publish uses post.linkUrl. Do not burn the URL into the end card.
       width: layout.width,
       height: layout.height
     });
-    await writeFile(ctaPath, ctaStill);
+    ctaBanner = drawnCta.banner;
+    await writeFile(ctaPath, drawnCta.bytes);
   }
-  const filter = buildVerticalFilterGraph({
+  const shown = stillGeom ? twoStillShowings(stillGeom, { width: timeline.width, height: timeline.height, outScale: layout.outputWidth / layout.width, endCard: timeline.ctaEndSeconds > 0 && Boolean(ctaText) }) : null;
+  const filter = buildVerticalFilterGraph(__spreadProps(__spreadValues({}, shown ? { pans: shown.pans, zooms: shown.zooms } : {}), {
     captions: "",
     hookSeconds: timeline.hookSeconds,
     bodySeconds: timeline.bodySeconds,
@@ -649,7 +502,7 @@ async function assembleVerticalVideo(input) {
     voiceoverSeconds: timeline.voiceoverSeconds,
     padShortVoiceover: Boolean(input.padShortVoiceover || timeline.padded && !timeline.stretched),
     captionCues: []
-  });
+  }));
   let ffmpeg;
   try {
     const mod = await import("fluent-ffmpeg");
@@ -723,395 +576,116 @@ async function assembleVerticalVideo(input) {
   if (!input.keepWorkDir && !input.workDir) {
     await rm(workDir, { recursive: true, force: true }).catch(() => void 0);
   }
-  return {
+  const frame = { width: timeline.width, height: timeline.height };
+  const outScale = layout.outputWidth / layout.width;
+  const crops = [];
+  const hookSize = imageSizeFromBytes(input.hookStill);
+  const bodySize = imageSizeFromBytes(input.bodyStill);
+  if (hookSize) crops.push(coverCropPanel(hookSize, frame, { zoom: (_d = shown == null ? void 0 : shown.zooms.hook) != null ? _d : TWO_STILL_ZOOM.hook, outScale, label: "hook" }));
+  if (bodySize) crops.push(coverCropPanel(bodySize, frame, { zoom: (_e = shown == null ? void 0 : shown.zooms.body) != null ? _e : TWO_STILL_ZOOM.body, outScale, label: "body" }));
+  if (timeline.ctaEndSeconds > 0 && ctaText) crops.push(coverCropPanel(frame, frame, { zoom: TWO_STILL_ZOOM.cta, outScale, label: "end card" }));
+  let legibilityFacts;
+  if (shown) {
+    const texts = shown.texts;
+    const total = timeline.totalSeconds > 0 ? timeline.totalSeconds : 0;
+    const body = Math.round(timeline.bodySeconds * 100) / 100;
+    legibilityFacts = { scenes: 1, dropped: 0, contentSeconds: body, contentShare: total > 0 ? Math.round(body / total * 1e3) / 1e3 : 0, minTextPx: texts.length ? Math.min(...texts) : null };
+    const planned = timeline.ctaEndSeconds > 0 && Boolean(ctaText);
+    const banner = planned ? ctaBanner : null;
+    const cta = coverCropPanel(frame, frame, { zoom: TWO_STILL_ZOOM.cta, outScale });
+    legibilityFacts = withEndCardText(legibilityFacts, banner && banner.inkPx > 0 ? Math.round(banner.inkPx * (cta.slotW / cta.srcW) * 10) / 10 : null, planned);
+  }
+  return __spreadValues(__spreadValues({
     bytes,
     mimeType: "video/mp4",
     width: timeline.width,
     height: timeline.height,
     durationMs: Math.round(timeline.totalSeconds * 1e3),
     path: outPath,
-    timeline
+    timeline,
+    crops
+  }, legibilityFacts ? { legibilityFacts } : {}), timeline.ctaEndSeconds > 0 && ctaText ? { endCardDrawn: Boolean(ctaBanner && ctaBanner.inkPx > 0) } : {});
+}
+function stillText(ffmpegPath, path, bytes) {
+  const size = imageSizeFromBytes(bytes);
+  if (!size) return null;
+  const run = spawnSync(ffmpegPath, ["-nostdin", "-hide_banner", "-loglevel", "error", "-i", path, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"], {
+    maxBuffer: size.width * size.height + 1024 * 1024,
+    timeout: 3e4,
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  const data = run.stdout;
+  if (run.status !== 0 || !data || data.length !== size.width * size.height) return null;
+  const gray = new Uint8Array(data.buffer, data.byteOffset, data.length);
+  const index = buildEdgeIndex({ width: size.width, height: size.height, data: gray });
+  const maxRun = Math.max(60, Math.round(size.height / 4));
+  const m = measureCrispText(index, { maxRun });
+  if (!m) return null;
+  const textRows = /* @__PURE__ */ new Set();
+  for (const [a, z] of crispTextRows(index, { maxRun })) for (let y = a; y < z; y++) textRows.add(y);
+  let x0 = size.width;
+  let x1 = -1;
+  for (const y of textRows) {
+    let e = 0;
+    let l = size.width;
+    let r = -1;
+    for (let x = 0; x < size.width - 1; x++) {
+      if (Math.abs(gray[y * size.width + x + 1] - gray[y * size.width + x]) >= 40) {
+        e++;
+        if (x < l) l = x;
+        r = x + 1;
+      }
+    }
+    if (e >= 6) {
+      if (l < x0) x0 = l;
+      if (r > x1) x1 = r;
+    }
+  }
+  return x1 > x0 ? __spreadValues({ fontPx: m.fontPx, x0, x1 }, size) : null;
+}
+function twoStillShowings(geom, frame) {
+  const M = 4;
+  const texts = [];
+  const pans = {};
+  const zooms = { hook: TWO_STILL_ZOOM.hook, body: TWO_STILL_ZOOM.body };
+  const round1 = (n) => Math.round(n * 10) / 10;
+  const win = (g, zoom) => {
+    const sc = Math.max(frame.width * zoom / g.width, frame.height * zoom / g.height);
+    return { sc, vw: frame.width / sc };
   };
-}
-
-// src/video/legibility.ts
-var MIN_TEXT_PX_AT_1080 = 24;
-var PANEL_TARGET_TEXT_PX_AT_1080 = 28;
-var UI_BODY_TEXT_CSS_PX = 14;
-var MAX_PANEL_UPSCALE = 2.6;
-var LEGIBILITY_FRAME = { width: 1080, height: 1920 };
-function inferUiPixelRatio(width, height) {
-  if (!(width > 0) || !(height > 0)) return 1;
-  if (width > height) return width >= 2560 ? 2 : 1;
-  if (width <= 600) return 1;
-  if (width <= 1e3) return 2;
-  if (width < 1280) return 3;
-  return width >= 2560 ? 2 : 1;
-}
-function placementScale(width, height, placement, frame = LEGIBILITY_FRAME) {
-  const sx = frame.width / width;
-  const sy = frame.height / height;
-  return placement === "cover" ? Math.max(sx, sy) : Math.min(sx, sy);
-}
-function textPxAt1080(input) {
-  const ratio = input.pixelRatio || inferUiPixelRatio(input.width, input.height);
-  const gutter = input.width > input.height ? Math.max(0, input.gutterFraction || 0) : 0;
-  const w = input.width * (1 - gutter * 2);
-  const scale = placementScale(w, input.height, input.placement);
-  return round1(UI_BODY_TEXT_CSS_PX * ratio * scale);
-}
-function round1(n) {
-  return Math.round(n * 10) / 10;
-}
-function clamp(n, lo, hi) {
-  return Math.min(hi, Math.max(lo, n));
-}
-function planVerticalSource(input) {
-  var _a, _b, _c, _d, _e;
-  const { width, height } = input;
-  const ratio = input.pixelRatio || inferUiPixelRatio(width, height);
-  if (input.kind === "photo" || !(width > 0) || !(height > 0)) {
-    return { action: "keep", textPx: Number.POSITIVE_INFINITY, pixelRatio: ratio };
-  }
-  const before = textPxAt1080({ width, height, placement: input.placement, pixelRatio: ratio, gutterFraction: input.gutterFraction });
-  const keptWidth = width > height ? width * (1 - Math.max(0, input.gutterFraction || 0) * 2) : width;
-  const wholeUpscale = placementScale(keptWidth, height, input.placement);
-  if (wholeUpscale > MAX_PANEL_UPSCALE) {
-    return {
-      action: "drop",
-      textPx: before,
-      pixelRatio: ratio,
-      reason: `a ${width}x${height} source would be enlarged ${wholeUpscale.toFixed(1)}x (limit ${MAX_PANEL_UPSCALE}x), so its text is soft`
-    };
-  }
-  const landscapeWhole = width > height && (input.placement === "contain" || input.kind === "ui");
-  if (before >= MIN_TEXT_PX_AT_1080 && !landscapeWhole) return { action: "keep", textPx: before, pixelRatio: ratio };
-  const srcText = UI_BODY_TEXT_CSS_PX * ratio;
-  const aspect = LEGIBILITY_FRAME.width / LEGIBILITY_FRAME.height;
-  let w = LEGIBILITY_FRAME.width * srcText / PANEL_TARGET_TEXT_PX_AT_1080;
-  let h = w / aspect;
-  if (h > height) {
-    h = height;
-    w = h * aspect;
-  }
-  if (w > width) {
-    w = width;
-    h = w / aspect;
-  }
-  const textPx = round1(srcText * (LEGIBILITY_FRAME.width / w));
-  const upscale = LEGIBILITY_FRAME.width / w;
-  if (textPx < MIN_TEXT_PX_AT_1080) {
-    return { action: "drop", textPx, pixelRatio: ratio, reason: `body text would be ${textPx}px at 1080x1920 (needs ${MIN_TEXT_PX_AT_1080}px)` };
-  }
-  if (upscale > MAX_PANEL_UPSCALE) {
-    return {
-      action: "drop",
-      textPx,
-      pixelRatio: ratio,
-      reason: `a readable crop would enlarge a ${width}x${height} source ${upscale.toFixed(1)}x (limit ${MAX_PANEL_UPSCALE}x)`
-    };
-  }
-  const cw = Math.floor(w / 2) * 2;
-  const ch = Math.floor(h * 0.97 / 2) * 2;
-  const columnLeft = width > height ? width * Math.max(0, ((_a = input.gutterFraction) != null ? _a : 0.18) - 0.01) : 0;
-  const defaultX = width > height ? (columnLeft + cw / 2) / width : 0.5;
-  const fx = clamp((_c = (_b = input.focus) == null ? void 0 : _b.x) != null ? _c : defaultX, 0, 1);
-  const fy = clamp((_e = (_d = input.focus) == null ? void 0 : _d.y) != null ? _e : 0.35, 0, 1);
-  const x = Math.round(clamp(width * fx - cw / 2, 0, width - cw));
-  const y = Math.round(clamp(height * fy - ch / 2, 0, height - ch));
-  return { action: "panel", textPx, before, crop: { x, y, w: cw, h: ch }, pixelRatio: ratio };
-}
-function imageSizeFromBytes(buf) {
-  if (buf.length >= 24 && buf[0] === 137 && buf[1] === 80 && buf[2] === 78 && buf[3] === 71) {
-    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-    return { width: dv.getUint32(16), height: dv.getUint32(20) };
-  }
-  if (buf.length >= 4 && buf[0] === 255 && buf[1] === 216) {
-    let i = 2;
-    while (i + 9 < buf.length) {
-      if (buf[i] !== 255) {
-        i++;
-        continue;
-      }
-      const marker = buf[i + 1];
-      const len = buf[i + 2] << 8 | buf[i + 3];
-      if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
-        return { height: buf[i + 5] << 8 | buf[i + 6], width: buf[i + 7] << 8 | buf[i + 8] };
-      }
-      i += 2 + len;
-    }
-    return null;
-  }
-  if (buf.length >= 30 && String.fromCharCode(...buf.slice(0, 4)) === "RIFF" && String.fromCharCode(...buf.slice(8, 12)) === "WEBP") {
-    const kind = String.fromCharCode(...buf.slice(12, 16));
-    if (kind === "VP8X") {
-      return { width: 1 + (buf[24] | buf[25] << 8 | buf[26] << 16), height: 1 + (buf[27] | buf[28] << 8 | buf[29] << 16) };
-    }
-    if (kind === "VP8 ") {
-      return { width: (buf[26] | buf[27] << 8) & 16383, height: (buf[28] | buf[29] << 8) & 16383 };
-    }
-    if (kind === "VP8L") {
-      const b = buf.slice(21, 25);
-      return { width: 1 + ((b[1] & 63) << 8 | b[0]), height: 1 + ((b[3] & 15) << 10 | b[2] << 2 | (b[1] & 192) >> 6) };
-    }
-  }
-  return null;
-}
-function parseFfmpegVideoSize(stderr) {
-  const m = /Stream #[^\n]*Video:[^\n]*?\b(\d{2,5})x(\d{2,5})\b/.exec(stderr || "");
-  return m ? { width: Number(m[1]), height: Number(m[2]) } : null;
-}
-var EDGE_STEP = 40;
-var EDGE_CLIP_MAX_ROWS = 2;
-function buildEdgeIndex(frame) {
-  const { width: W, height: H, data } = frame;
-  const colPrefix = new Int32Array((H + 1) * W);
-  const rowPrefix = new Int32Array(H * (W + 1));
-  for (let y = 0; y < H; y++) {
-    const row = y * W;
-    const rp = y * (W + 1);
-    for (let x = 0; x < W; x++) {
-      const a = data[row + x];
-      const b = x + 1 < W ? data[row + x + 1] : a;
-      const c = x > 0 ? data[row + x - 1] : a;
-      const edge = Math.abs(b - a) >= EDGE_STEP || Math.abs(a - c) >= EDGE_STEP ? 1 : 0;
-      colPrefix[(y + 1) * W + x] = colPrefix[y * W + x] + edge;
-      rowPrefix[rp + x + 1] = rowPrefix[rp + x] + edge;
-    }
-  }
-  return { width: W, height: H, colPrefix, rowPrefix };
-}
-function edgeRowsAtCut(index, cut, y0, y1) {
-  const { width: W, colPrefix } = index;
-  let worst = 0;
-  for (let x = cut - 2; x <= cut + 1; x++) {
-    if (x < 0 || x >= W) continue;
-    const n = colPrefix[y1 * W + x] - colPrefix[y0 * W + x];
-    if (n > worst) worst = n;
-  }
-  return worst;
-}
-function edgeColsAtCut(index, cut, x0, x1) {
-  const { width: W, height: H, rowPrefix } = index;
-  let worst = 0;
-  for (let y = cut - 2; y <= cut + 1; y++) {
-    if (y < 0 || y >= H) continue;
-    const n = rowPrefix[y * (W + 1) + x1] - rowPrefix[y * (W + 1) + x0];
-    if (n > worst) worst = n;
-  }
-  return worst;
-}
-function maxColumnEdges(index, c0, c1, y0, y1) {
-  const { width: W, colPrefix } = index;
-  let worst = 0;
-  for (let x = Math.max(0, c0); x < Math.min(W, c1); x++) {
-    const n = colPrefix[y1 * W + x] - colPrefix[y0 * W + x];
-    if (n > worst) worst = n;
-  }
-  return worst;
-}
-function maxRowEdges(index, r0, r1, x0, x1) {
-  const { width: W, height: H, rowPrefix } = index;
-  let worst = 0;
-  for (let y = Math.max(0, r0); y < Math.min(H, r1); y++) {
-    const n = rowPrefix[y * (W + 1) + x1] - rowPrefix[y * (W + 1) + x0];
-    if (n > worst) worst = n;
-  }
-  return worst;
-}
-function textClippedAtEdges(index, crop, gap = 6, fontPx) {
-  const y0 = Math.max(0, crop.y);
-  const y1 = Math.min(index.height, crop.y + crop.h);
-  const x0 = Math.max(0, crop.x);
-  const x1 = Math.min(index.width, crop.x + crop.w);
-  const g = Math.max(2, Math.round(gap));
-  const gy = Math.max(2, Math.round(g / 2));
-  const left = x0 <= 0 ? 0 : maxColumnEdges(index, x0, x0 + g, y0, y1);
-  const right = x1 >= index.width ? 0 : maxColumnEdges(index, x1 - g, x1, y0, y1);
-  const top = y0 <= 0 ? 0 : maxRowEdges(index, y0, y0 + gy, x0, x1);
-  const bottom = y1 >= index.height ? 0 : maxRowEdges(index, y1 - gy, y1, x0, x1);
-  const gapClipped = left > EDGE_CLIP_MAX_ROWS || right > EDGE_CLIP_MAX_ROWS || top > EDGE_CLIP_MAX_COLS || bottom > EDGE_CLIP_MAX_COLS;
-  const fragment = !gapClipped && fontPx ? edgeFragmentRows(index, crop, g, fontPx) : 0;
-  return { left, right, top, bottom, clipped: gapClipped || fragment > 0 };
-}
-function textLineSpans(index, x0, x1, y0, y1) {
-  const { width: W, rowPrefix } = index;
-  const spans = [];
-  let start = -1;
-  for (let y = y0; y <= y1; y++) {
-    const on = y < y1 && rowPrefix[y * (W + 1) + x1] - rowPrefix[y * (W + 1) + x0] >= TEXT_ROW_MIN_EDGES;
-    if (on && start < 0) start = y;
-    if (!on && start >= 0) {
-      if (y - start >= 5 && y - start <= 60) spans.push([start, y]);
-      start = -1;
-    }
-  }
-  return spans;
-}
-function edgeFragmentRows(index, crop, g, fontPx) {
-  const { width: W, colPrefix } = index;
-  const x0 = Math.max(0, crop.x);
-  const x1 = Math.min(W, crop.x + crop.w);
-  const y0 = Math.max(0, crop.y);
-  const y1 = Math.min(index.height, crop.y + crop.h);
-  const maxFragment = fontPx * 1.5;
-  const ink = (x, r0, r1) => colPrefix[r1 * W + x] - colPrefix[r0 * W + x] > 0;
-  const reachOut = Math.round(fontPx * 1.2);
-  let bad = 0;
-  for (const [r0, r1] of textLineSpans(index, x0, x1, y0, y1)) {
-    if (x0 <= 0 && (ink(0, r0, r1) || ink(1, r0, r1)) || x1 >= W && (ink(W - 1, r0, r1) || ink(W - 2, r0, r1))) {
-      bad++;
-      continue;
-    }
-    let continues = false;
-    for (let k = 1; k <= reachOut && !continues; k++) {
-      if (x0 - k >= 0 && ink(x0 - k, r0, r1)) {
-        for (let j = 0; j < reachOut * 2 && x0 + j < x1; j++) if (ink(x0 + j, r0, r1)) {
-          continues = true;
-          break;
-        }
-      }
-      if (!continues && x1 - 1 + k < W && ink(x1 - 1 + k, r0, r1)) {
-        for (let j = 1; j <= reachOut * 2 && x1 - j >= x0; j++) if (ink(x1 - j, r0, r1)) {
-          continues = true;
-          break;
-        }
-      }
-    }
-    if (continues) {
-      bad++;
-      continue;
-    }
-    for (const dir of [-1, 1]) {
-      if (dir < 0 && x1 >= W || dir > 0 && x0 <= 0) continue;
-      let x = dir < 0 ? x1 - 1 : x0;
-      const stop = dir < 0 ? x0 : x1 - 1;
-      const limit = Math.round(fontPx * 3);
-      let walked = 0;
-      while (x !== stop && !ink(x, r0, r1) && walked < limit) {
-        x += dir;
-        walked++;
-      }
-      if (walked >= limit || x === stop) continue;
-      const islandStart = x;
-      let blank = 0;
-      while (x !== stop && blank < g * 2) {
-        if (ink(x, r0, r1)) blank = 0;
-        else blank++;
-        x += dir;
-      }
-      const islandWidth = Math.abs(x - islandStart) - blank;
-      if (blank >= g * 2 && islandWidth > 0 && islandWidth < maxFragment) {
-        const rest = (() => {
-          for (; x !== stop; x += dir) if (ink(x, r0, r1)) return true;
-          return false;
-        })();
-        if (rest) bad++;
-      }
-    }
-  }
-  return bad;
-}
-function wordGapPx(fontPx) {
-  return Math.max(4, Math.round(fontPx * 0.45));
-}
-var EDGE_CLIP_MAX_COLS = 2;
-var PANEL_MIN_FILL = 0.8;
-var PANEL_MAX_FILL = 0.97;
-var MIN_PANEL_TEXT_LINES = 4;
-function blankCuts(index, x0, x1, minStripe) {
-  const H = index.height;
-  const out = [0, H];
-  let start = -1;
-  for (let y = 0; y <= H; y++) {
-    const blank = y < H && edgeColsAtCut(index, y, x0, x1) <= EDGE_CLIP_MAX_COLS;
-    if (blank && start < 0) start = y;
-    if (!blank && start >= 0) {
-      const h = y - start;
-      if (h >= minStripe || start === 0 || y === H) {
-        const m = Math.min(4, Math.floor(h / 3));
-        out.push(start + m, y - m);
-      }
-      start = -1;
-    }
-  }
-  return [...new Set(out)].sort((p, q) => p - q);
-}
-function snapPanelToTextGaps(frame, plan, opts = {}) {
-  var _a;
-  const index = "colPrefix" in frame ? frame : buildEdgeIndex(frame);
-  const W = index.width;
-  const H = index.height;
-  const aspect = LEGIBILITY_FRAME.width / LEGIBILITY_FRAME.height;
-  const srcText = UI_BODY_TEXT_CSS_PX * plan.pixelRatio;
-  const measured = opts.measured || null;
-  const wMax = measured ? Math.min(W, measured.readableWidth) : Math.min(W, LEGIBILITY_FRAME.width * srcText / MIN_TEXT_PX_AT_1080);
-  const wTarget = measured ? W <= wMax ? W : Math.min(wMax, measured.readableWidth * (MIN_TEXT_PX_AT_1080 / PANEL_TARGET_TEXT_PX_AT_1080)) : plan.crop.w;
-  const wMin = Math.min(wMax, LEGIBILITY_FRAME.width / MAX_PANEL_UPSCALE);
-  const reach = Math.round(W * ((_a = opts.searchFraction) != null ? _a : 0.15));
-  const cx = plan.crop.x;
-  const bandX0 = Math.max(0, cx - reach);
-  const bandX1 = Math.min(W, cx + reach + Math.ceil(wMax));
-  const cuts = blankCuts(index, bandX0, bandX1, Math.round((measured ? measured.fontPx : srcText) * 1.1));
-  const gap = wordGapPx(measured ? measured.fontPx : srcText);
-  const start = textClippedAtEdges(index, plan.crop, gap, measured == null ? void 0 : measured.fontPx);
-  let best = { crop: plan.crop, score: Number.POSITIVE_INFINITY, clip: __spreadProps(__spreadValues({}, start), { clipped: true }) };
-  for (let w = Math.ceil(wMin / 4) * 4; w <= wMax; w += 4) {
-    const full = w / aspect;
-    const hMin = full * PANEL_MIN_FILL;
-    const hMax = Math.min(H, full * PANEL_MAX_FILL);
-    if (hMax < hMin) continue;
-    for (const top of cuts) {
-      if (top > H * 0.5) break;
-      let bottom = -1;
-      for (const c of cuts) if (c - top >= hMin && c - top <= hMax) bottom = c;
-      if (bottom < 0) bottom = Math.min(H, Math.floor(top + hMax));
-      const h = Math.floor((bottom - top) / 2) * 2;
-      if (h < hMin) continue;
-      for (let x = bandX0; x <= Math.min(W - w, cx + reach); x += 4) {
-        const crop2 = { x, y: top, w, h };
-        const clip = textClippedAtEdges(index, crop2, gap, measured == null ? void 0 : measured.fontPx);
-        if (clip.clipped) continue;
-        const lines = textLineRuns(index, x, x + w, top, top + h).length;
-        if (lines < MIN_PANEL_TEXT_LINES) continue;
-        const score = (clip.left + clip.right) * 0.5 + (1 - h / full) * 60 + Math.abs(w - wTarget) * 0.1 + Math.abs(x - cx) * 0.05 + top * 0.08 - Math.min(lines, 30) * 1.5;
-        if (score < best.score) best = { crop: crop2, score, clip };
-      }
-    }
-  }
-  const crop = best.crop;
-  const textPx = measured ? round1(measured.fontPx * (LEGIBILITY_FRAME.width / crop.w)) : round1(srcText * (LEGIBILITY_FRAME.width / crop.w));
-  const moved = crop.x !== plan.crop.x || crop.w !== plan.crop.w || crop.y !== plan.crop.y || crop.h !== plan.crop.h;
-  return { crop, textPx, clip: best.clip, moved };
-}
-var TEXT_RUN_TO_FONT = 1;
-var TEXT_ROW_MIN_EDGES = 6;
-function textLineRuns(index, x0, x1, y0 = 0, y1 = index.height) {
-  const { width: W, rowPrefix } = index;
-  const runs = [];
-  let start = -1;
-  for (let y = y0; y <= y1; y++) {
-    const on = y < y1 && rowPrefix[y * (W + 1) + x1] - rowPrefix[y * (W + 1) + x0] >= TEXT_ROW_MIN_EDGES;
-    if (on && start < 0) start = y;
-    if (!on && start >= 0) {
-      const h = y - start;
-      if (h >= 5 && h <= 60) runs.push(h);
-      start = -1;
-    }
-  }
-  return runs.sort((a, b) => a - b);
-}
-function measureSmallText(index, x0 = 0, x1 = index.width) {
-  const runs = textLineRuns(index, x0, x1);
-  if (runs.length < 3) return null;
-  const smallRunPx = runs[Math.floor((runs.length - 1) * 0.25)];
-  const fontPx = smallRunPx / TEXT_RUN_TO_FONT;
-  return {
-    smallRunPx,
-    fontPx: round1(fontPx),
-    readableWidth: Math.floor(LEGIBILITY_FRAME.width * fontPx / MIN_TEXT_PX_AT_1080),
-    lines: runs.length
+  const fitsCentred = (g, zoom) => {
+    const { vw } = win(g, zoom);
+    const left = (g.width - vw) / 2;
+    return g.x0 >= left + M && g.x1 <= left + vw - M;
   };
+  const blocked = (name, g, where, vw) => new Error(`Render blocked: the two-still ${name} still cuts its text at the frame edge in the ${where}: its lines span ${Math.round(g.x0)} to ${Math.round(g.x1)}px of a ${g.width}px still and the window shows ${Math.round(vw)}px, even at zoom 1. Use a still whose lines fit a 9:16 frame (a card, a mobile capture or a photo).`);
+  const showPan = (name, g, zoom) => {
+    const { sc, vw } = win(g, zoom);
+    const maxP = Math.max(0, g.width - vw);
+    const pa = Math.max(0, g.x1 + M - vw);
+    const pb = Math.min(maxP, g.x0 - M);
+    if (g.x1 - g.x0 <= vw - 2 * M && pa <= pb + 1e-6) {
+      if (maxP > 0) pans[name] = [Math.round(pa / maxP * 1e3) / 1e3, Math.round(pb / maxP * 1e3) / 1e3];
+      texts.push(round1(g.fontPx * sc * frame.outScale));
+      return;
+    }
+    const flat = win(g, 1);
+    if (!fitsCentred(g, 1)) throw blocked(name, g, `${name} pan (${zoom}x)`, flat.vw);
+    zooms[name] = 1;
+    pans[name] = [0.5, 0.5];
+    texts.push(round1(g.fontPx * flat.sc * frame.outScale));
+  };
+  if (geom.hook) showPan("hook", geom.hook, TWO_STILL_ZOOM.hook);
+  if (geom.body) {
+    showPan("body", geom.body, TWO_STILL_ZOOM.body);
+    if (frame.endCard) {
+      const g = geom.body;
+      const flat = win(g, TWO_STILL_ZOOM.cta);
+      if (!fitsCentred(g, TWO_STILL_ZOOM.cta)) throw blocked("body", g, "end card (behind the CTA)", flat.vw);
+      texts.push(round1(g.fontPx * flat.sc * frame.outScale));
+    }
+  }
+  return { pans, zooms, texts };
 }
 
 // src/video/compositor.ts
@@ -1139,6 +713,10 @@ function detectFfmpegFilters(ffmpegPath) {
 }
 function resetFfmpegFilterCache() {
   cachedCaps = null;
+}
+var TITLE_CARD_SCENE = /* @__PURE__ */ Symbol("hskrg.social.title-card");
+function isTitleCardScene(scene) {
+  return Boolean(scene && scene[TITLE_CARD_SCENE] === true);
 }
 async function coalesceIdenticalImageScenes(scenes) {
   if (scenes.length < 2) return scenes;
@@ -1200,7 +778,9 @@ function stillPrep(inputLabel, scene, opts) {
   }
   const xExpr = `(iw-ow)*(${panStart}+${panTravel}*t/${dur})`;
   const yExpr = `(ih-oh)*${focalY}`;
-  return `${inputLabel}${contentCrop}${cover},crop=${W * K}:${H * K}:x='${xExpr}':y='${yExpr}',scale=${W}:${H}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
+  const windowX = pan ? panStart : "0.5";
+  const frameWindow = `crop=w='min(iw\\,${overW})':h='min(ih\\,${overH})':x='(iw-ow)*${windowX}':y='(ih-oh)*${focalY}'`;
+  return `${inputLabel}${contentCrop}${cover},${frameWindow},crop=${W * K}:${H * K}:x='${xExpr}':y='${yExpr}',scale=${W}:${H}:flags=area,setsar=1,fps=${fps},trim=duration=${dur},setpts=PTS-STARTPTS,format=yuv420p`;
 }
 function cropFilter(c) {
   return `crop=${c.w}:${c.h}:${c.x}:${c.y}`;
@@ -1210,21 +790,22 @@ function panelPrep(i, scene, c, opts) {
   const { width: W, height: H, fps, caps } = opts;
   const K = KEN_BURNS_SUPERSAMPLE;
   const dur = Math.max(0.1, scene.duration);
-  const fgW = W * K;
+  const fgW = panelFitWidth(c.w, W, opts.outScale) * K;
+  const fgX = Math.round((W * K - fgW) / 2);
   const fgH = Math.min(H * K, Math.round(c.h * fgW / c.w / 2) * 2);
   const room = Math.max(0, H * K - fgH);
   const drift = Math.min(room, Math.round(H * K * PANEL_DRIFT));
   const y0 = Math.round((H * K - fgH) / 2 - drift / 2);
   const src = scene.type === "image" ? `[${i}:v]trim=duration=${dur},setpts=PTS-STARTPTS,` : `[${i}:v]trim=duration=${dur},setpts=PTS-STARTPTS,fps=${fps},`;
   const blur = caps.boxblur ? "boxblur=20:4," : "";
-  return `${src}${cropFilter(c)},split=2[pf${i}][pb${i}];[pb${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},${blur}lutyuv=y=val*0.45,scale=${W * K}:${H * K},format=yuv420p[pbg${i}];[pf${i}]scale=${fgW}:${fgH}:flags=lanczos,format=yuv420p[pfg${i}];[pbg${i}][pfg${i}]overlay=x=0:y='${y0}+${drift}*min(t/${dur.toFixed(3)},1)':eval=frame,scale=${W}:${H}:flags=area,setsar=1,fps=${fps},format=yuv420p[v${i}]`;
+  return `${src}${cropFilter(c)},split=2[pf${i}][pb${i}];[pb${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},${blur}lutyuv=y=val*0.45,scale=${W * K}:${H * K},format=yuv420p[pbg${i}];[pf${i}]scale=${fgW}:${fgH}:flags=lanczos,format=yuv420p[pfg${i}];[pbg${i}][pfg${i}]overlay=x=${fgX}:y='${y0}+${drift}*min(t/${dur.toFixed(3)},1)':eval=frame,scale=${W}:${H}:flags=area,setsar=1,fps=${fps},format=yuv420p[v${i}]`;
 }
 function buildScenePrepFilter(sceneIndex, scene, opts) {
   var _a, _b;
   const { width: W, height: H, fps, caps, isVertical } = opts;
   const i = sceneIndex;
   const preScale = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`;
-  if (scene.crop && isVertical) return panelPrep(i, scene, scene.crop, { width: W, height: H, fps, caps });
+  if (scene.crop && isVertical) return panelPrep(i, scene, scene.crop, { width: W, height: H, fps, caps, outScale: opts.outScale });
   if (scene.type === "image") {
     const body = stillPrep(`[${i}:v]`, scene, {
       width: W,
@@ -1279,7 +860,8 @@ function buildSceneFilterGraph(opts) {
         isVertical: opts.isVertical,
         fps,
         caps,
-        motion: opts.motion
+        motion: opts.motion,
+        outScale: opts.outScale
       })
     );
   }
@@ -1469,6 +1051,31 @@ async function probeSceneSize(ffmpegPath, scene) {
   );
   return parseFfmpegVideoSize(`${run.stderr || ""}`);
 }
+function moveDroppedTime(scenes, kept) {
+  const result = [];
+  const round = (n) => Math.round(n * 100) / 100;
+  let pending = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = kept[i];
+    if (!scene) {
+      const prev = [...result].reverse().find((x) => !isTitleCardScene(x));
+      if (prev) prev.duration = round(prev.duration + scenes[i].duration);
+      else pending += scenes[i].duration;
+      continue;
+    }
+    const next = __spreadValues({}, scene);
+    if (pending && !isTitleCardScene(next)) {
+      next.duration = round(next.duration + pending);
+      pending = 0;
+    }
+    result.push(next);
+  }
+  if (pending) {
+    const last = result[result.length - 1];
+    if (last) last.duration = round(last.duration + pending);
+  }
+  return result;
+}
 async function applyVerticalLegibility(scenes, opts) {
   const mode = opts.mode || "replace";
   if (mode === "off" || !scenes.length) return { scenes, report: [] };
@@ -1486,6 +1093,7 @@ async function applyVerticalLegibility(scenes, opts) {
       continue;
     }
     const placement = scene.type === "image" ? "cover" : "contain";
+    const gutterFraction = scene.type === "image" ? UI_GUTTER_FRACTION : void 0;
     const plan = planVerticalSource({
       width: size.width,
       height: size.height,
@@ -1493,79 +1101,84 @@ async function applyVerticalLegibility(scenes, opts) {
       placement,
       pixelRatio: scene.uiPixelRatio,
       // Clips are shown whole (no gutter trim); a panel still starts at the content column.
-      gutterFraction: scene.type === "image" ? UI_GUTTER_FRACTION : void 0,
+      gutterFraction,
       focus: scene.focus
     });
     const textPx = Number.isFinite(plan.textPx) ? plan.textPx : null;
-    if (scene.sourceKind === "ui") {
+    const drop = (row, blocked) => {
+      report.push(__spreadValues(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "drop" }), row));
+      if (mode === "refuse") throw new Error(blocked);
+      kept.push(null);
+    };
+    const unmarked = scene.sourceKind === void 0;
+    let frameRead = false;
+    let measuredText = null;
+    if (scene.sourceKind === "ui" || unmarked && plan.action !== "drop") {
       const frame = await readFrame(opts.ffmpegPath, scene, size).catch(() => null);
+      frameRead = Boolean(frame);
       const index = frame ? buildEdgeIndex(frame) : null;
-      const measured = index ? measureSmallText(index) : null;
-      if (index && measured) {
-        const tooSmall = measured.readableWidth < LEGIBILITY_FRAME.width / MAX_PANEL_UPSCALE;
-        if (tooSmall) {
-          const reason = `small text is ${measured.fontPx}px in a ${size.width}x${size.height} source; it needs more than ${MAX_PANEL_UPSCALE}x to reach ${MIN_TEXT_PX_AT_1080}px`;
-          report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "drop", textPx: null, reason }));
-          if (mode === "refuse") throw new Error(`Render blocked: ${source} is unreadable in a vertical video: ${reason}.`);
-          kept.push(null);
+      const measured = index ? scene.sourceKind === "ui" ? measureSmallText(index) : measureCrispText(index) : null;
+      if (index && measured) measuredText = { index, measured };
+    }
+    if (measuredText) {
+      const { index, measured } = measuredText;
+      const sourceTextPx2 = measured.fontPx;
+      if (unmarked && plan.action === "keep") {
+        const keptWidth = size.width > size.height && gutterFraction ? size.width * (1 - gutterFraction * 2) : size.width;
+        const drawn = Math.round(measured.fontPx * placementScale(keptWidth, size.height, placement) * 10) / 10;
+        if (drawn >= MIN_TEXT_PX_AT_1080) {
+          report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "keep", textPx: drawn, reason: `small text ${measured.fontPx}px measured in source`, sourceTextPx: sourceTextPx2 }));
+          kept.push(scene);
           continue;
         }
-        const base = plan.action === "panel" ? plan : uiBasePanel(size, plan.pixelRatio);
-        const snap = snapPanelToTextGaps(index, base, { measured });
-        if (snap.clip.clipped) {
-          const reason = `every readable crop cuts a line of text (small text ${measured.fontPx}px; lines wider than ${measured.readableWidth}px)`;
-          report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "drop", textPx: snap.textPx, reason, edgeClip: snap.clip }));
-          if (mode === "refuse") throw new Error(`Render blocked: ${source}: ${reason}.`);
-          kept.push(null);
-          continue;
-        }
-        report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "panel", textPx: snap.textPx, reason: `small text ${measured.fontPx}px in source`, edgeClip: snap.clip, snapped: snap.moved }));
-        kept.push(__spreadProps(__spreadValues({}, scene), { crop: snap.crop, fit: "cover" }));
+      }
+      const best = panelTextPx(measured.fontPx, Math.min(size.width, PANEL_FULL_WIDTH_MIN_CROP));
+      if (best < MIN_TEXT_PX_AT_1080) {
+        const reason = `small text is ${measured.fontPx}px in a ${size.width}x${size.height} source; drawn at most at the AF crop limit it is ${best}px (needs ${MIN_TEXT_PX_AT_1080}px)`;
+        drop({ textPx: best, reason, sourceTextPx: sourceTextPx2 }, `Render blocked: ${source} is unreadable in a vertical video: ${reason}.`);
         continue;
       }
+      const base = plan.action === "panel" ? plan : uiBasePanel(size, plan.pixelRatio);
+      const snap = snapPanelToTextGaps(index, base, { measured });
+      if (snap.clip.clipped) {
+        const reason = `every readable crop cuts a line of text (small text ${measured.fontPx}px; lines wider than ${measured.readableWidth}px)`;
+        drop({ textPx: snap.textPx, reason, edgeClip: snap.clip, sourceTextPx: sourceTextPx2 }, `Render blocked: ${source}: ${reason}.`);
+        continue;
+      }
+      if (snap.textPx < MIN_TEXT_PX_AT_1080) {
+        const reason = `small text ${measured.fontPx}px is drawn ${snap.textPx}px in the clean region (needs ${MIN_TEXT_PX_AT_1080}px)`;
+        drop({ textPx: snap.textPx, reason, edgeClip: snap.clip, sourceTextPx: sourceTextPx2 }, `Render blocked: ${source}: ${reason}.`);
+        continue;
+      }
+      report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "panel", textPx: snap.textPx, reason: `small text ${measured.fontPx}px in source`, edgeClip: snap.clip, snapped: snap.moved, sourceTextPx: sourceTextPx2 }));
+      kept.push(__spreadProps(__spreadValues({}, scene), { crop: snap.crop, fit: "cover" }));
+      continue;
     }
+    const sourceTextPx = scene.sourceKind === "photo" || unmarked && frameRead ? void 0 : UI_BODY_TEXT_CSS_PX * plan.pixelRatio;
+    const rowTextPx = scene.sourceKind !== "photo" && unmarked && frameRead ? null : textPx;
     if (plan.action === "keep") {
-      report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "keep", textPx }));
+      report.push(__spreadValues(__spreadValues(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "keep", textPx: rowTextPx }), sourceTextPx ? { sourceTextPx } : {}), unmarked && frameRead ? { reason: "no text found in source" } : {}));
       kept.push(scene);
     } else if (plan.action === "panel") {
       const frame = await readFrame(opts.ffmpegPath, scene, size).catch(() => null);
       if (frame) {
         const snap = snapPanelToTextGaps(frame, plan);
         const note = snap.clip.clipped ? `was ${plan.before}px; text still cut at the ${snap.clip.right > snap.clip.left ? "right" : "left"} edge` : `was ${plan.before}px`;
-        report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "panel", textPx: snap.textPx, reason: note, edgeClip: snap.clip, snapped: snap.moved }));
+        report.push(__spreadValues(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "panel", textPx: snap.textPx, reason: note, edgeClip: snap.clip, snapped: snap.moved }), sourceTextPx ? { sourceTextPx } : {}));
         if (snap.clip.clipped && mode === "refuse") {
           throw new Error(`Render blocked: every readable crop of ${source} cuts a line of text at the frame edge.`);
         }
         kept.push(__spreadProps(__spreadValues({}, scene), { crop: snap.crop, fit: "cover" }));
       } else {
-        report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "panel", textPx, reason: `was ${plan.before}px` }));
+        report.push(__spreadValues(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "panel", textPx, reason: `was ${plan.before}px` }), sourceTextPx ? { sourceTextPx } : {}));
         kept.push(__spreadProps(__spreadValues({}, scene), { crop: plan.crop, fit: "cover" }));
       }
     } else {
-      report.push(__spreadProps(__spreadValues({ index: i, source }, size), { plan: "drop", textPx, reason: plan.reason }));
-      if (mode === "refuse") {
-        throw new Error(`Render blocked: a source still is unreadable in a vertical video (${source}): ${plan.reason}.`);
-      }
-      kept.push(null);
+      drop(__spreadValues({ textPx, reason: plan.reason }, sourceTextPx ? { sourceTextPx } : {}), `Render blocked: a source still is unreadable in a vertical video (${source}): ${plan.reason}.`);
     }
   }
-  const result = [];
-  let pending = 0;
-  for (let i = 0; i < scenes.length; i++) {
-    const scene = kept[i];
-    if (!scene) {
-      const prev = result[result.length - 1];
-      if (prev) prev.duration = Math.round((prev.duration + scenes[i].duration) * 100) / 100;
-      else pending += scenes[i].duration;
-      continue;
-    }
-    const next = __spreadValues({}, scene);
-    if (pending) {
-      next.duration = Math.round((next.duration + pending) * 100) / 100;
-      pending = 0;
-    }
-    result.push(next);
-  }
+  for (const row of report) if (isTitleCardScene(scenes[row.index])) row.role = "title-card";
+  const result = moveDroppedTime(scenes, kept);
   if (!result.length) {
     throw new Error("Render blocked: no source still is readable in a vertical video. Use a mobile-width capture or a photo.");
   }
@@ -1650,7 +1263,8 @@ async function encodeSceneClipSequential(opts) {
     isVertical: opts.isVertical,
     fps,
     caps,
-    motion: opts.motion
+    motion: opts.motion,
+    outScale: opts.outScale
   });
   const parts = [prep];
   let videoLabel = "v0";
@@ -1737,6 +1351,7 @@ async function assembleBeatSheetVideo(input) {
   });
   let sourceScenes = [...input.scenes];
   let legibility = [];
+  let legibilityFacts;
   if (isVertical) {
     const guarded = await applyVerticalLegibility(sourceScenes, { ffmpegPath, mode: input.legibility });
     sourceScenes = guarded.scenes;
@@ -1746,6 +1361,13 @@ async function assembleBeatSheetVideo(input) {
         console.info(`[video-legibility] scene ${row.index} ${row.plan} (${row.width}x${row.height}, ${row.textPx}px at 1080; ${row.reason || ""}) ${row.source}`);
       }
     }
+    sourceScenes = await frameOverUpscaledScenes(sourceScenes, { ffmpegPath, width: layout.width, height: layout.height, motion: input.motion, outScale: layout.outputWidth / layout.width, boxblur: caps.boxblur, report: legibility, mode: input.legibility });
+    legibilityFacts = shortLegibilityFacts(input.scenes.map((sc) => ({ duration: sc.duration, isTitle: isTitleCardScene(sc) })), legibility);
+    const problem = shortLegibilityProblem(legibilityFacts, MIN_TEXT_PX_AT_1080);
+    if (problem) {
+      const why = legibility.filter((r) => r.plan === "drop").map((r) => `${r.source}: ${r.reason || "unreadable"}`).join("; ");
+      throw new Error(`Render blocked: ${problem}.${why ? ` Dropped: ${why.slice(0, 600)}.` : ""} Use readable sources (a mobile-width capture, a narrow content column, or a photo).`);
+    }
   }
   let scenes = normalizeSceneDurationsToVoiceover(sourceScenes, voSeconds, preferXfade);
   scenes = padScenesToDuration(scenes, policy.totalSeconds, preferXfade);
@@ -1754,7 +1376,9 @@ async function assembleBeatSheetVideo(input) {
   }
   const minScene = isVertical ? SHORT_MIN_SCENE_SECONDS : 0.8;
   if (isVertical) scenes = enforceMinSceneSeconds(scenes, SHORT_MIN_SCENE_SECONDS);
+  const outScale = layout.outputWidth / layout.width;
   let ctaEndSeconds = 0;
+  let ctaBanner = null;
   const ctaText = (input.ctaOverlayText || "").trim();
   const lastScene = scenes[scenes.length - 1];
   const lastStill = (lastScene == null ? void 0 : lastScene.crop) ? await framedSceneStill(ffmpegPath, lastScene, {
@@ -1763,18 +1387,21 @@ async function assembleBeatSheetVideo(input) {
     fps,
     caps,
     outPath: join2(workDir, "end-card-base.png"),
-    signal: input.signal
+    signal: input.signal,
+    outScale
   }) : lastScene && lastScene.type === "image" ? await readFile2(lastScene.filePath).catch(() => null) : null;
   const cardBase = (lastStill == null ? void 0 : lastStill.length) ? lastStill : input.ctaStill;
   if (ctaText && (cardBase == null ? void 0 : cardBase.length)) {
     const want = resolveCtaEndSeconds(beatSheetTotalSeconds(scenes, preferXfade));
     if (want > 0) {
-      const card = await burnCtaBannerOnStill(cardBase, {
+      const drawnCard = await renderCtaBannerOnStill(cardBase, {
         ctaText,
         accentColor: input.accentColor || void 0,
         width: layout.width,
         height: layout.height
       });
+      const card = drawnCard.bytes;
+      ctaBanner = drawnCard.banner;
       const cardPath = join2(workDir, "end-card.png");
       await writeFile2(cardPath, card);
       const carved = appendEndCardScene(
@@ -1788,7 +1415,19 @@ async function assembleBeatSheetVideo(input) {
       ctaEndSeconds = carved.endSeconds;
     }
   }
+  const endCardDrawn = ctaEndSeconds > 0 ? Boolean(ctaBanner && ctaBanner.inkPx > 0) : void 0;
+  if (legibilityFacts) {
+    const banner = endCardDrawn ? ctaBanner : null;
+    legibilityFacts = withEndCardText(legibilityFacts, banner ? Math.round(banner.inkPx * outScale * 10) / 10 : null, ctaEndSeconds > 0);
+  }
   const finalTotal = beatSheetTotalSeconds(scenes, preferXfade);
+  const crops = [];
+  for (let i = 0; i < scenes.length; i++) {
+    const scene = scenes[i];
+    const size = scene.crop && isVertical ? null : await probeSceneSize(ffmpegPath, scene).catch(() => null);
+    const panel = sceneCropPanel(scene, size, { width: layout.width, height: layout.height, isVertical, motion: input.motion, outScale, boxblur: caps.boxblur, label: `scene ${i + 1}` });
+    if (panel) crops.push(panel);
+  }
   const captionCues = [];
   const crf = layout.id === "16:9" ? "28" : "23";
   const clipPaths = [];
@@ -1817,7 +1456,8 @@ async function assembleBeatSheetVideo(input) {
       crf,
       localCaptions,
       signal: input.signal,
-      motion: input.motion
+      motion: input.motion,
+      outScale
     });
     clipPaths.push(clipPath);
     sceneStart += scene.duration;
@@ -1914,7 +1554,7 @@ async function assembleBeatSheetVideo(input) {
     width: layout.width,
     height: layout.height
   });
-  return {
+  return __spreadProps(__spreadValues(__spreadValues({
     bytes,
     mimeType: "video/mp4",
     width: layout.width,
@@ -1925,9 +1565,81 @@ async function assembleBeatSheetVideo(input) {
     usedXfade: false,
     usedZoompan: caps.zoompan,
     usedSequential: true,
-    legibility,
-    sceneSeconds: scenes.map((sc) => Math.round(sc.duration * 100) / 100)
-  };
+    legibility
+  }, legibilityFacts ? { legibilityFacts } : {}), endCardDrawn !== void 0 ? { endCardDrawn } : {}), {
+    sceneSeconds: scenes.map((sc) => Math.round(sc.duration * 100) / 100),
+    crops
+  });
+}
+async function frameOverUpscaledScenes(scenes, opts) {
+  var _a;
+  const kept = [];
+  const readFrame = opts.readFrame || readGrayFrame;
+  const rowsOf = (scene) => (opts.report || []).filter((r) => r.source === (scene.sourceLabel || scene.filePath) && r.plan === "keep");
+  const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
+  for (const scene of scenes) {
+    if (scene.crop) {
+      kept.push(scene);
+      continue;
+    }
+    const size = await (opts.probe ? opts.probe(scene) : probeSceneSize(opts.ffmpegPath, scene)).catch(() => null);
+    const panel = sceneCropPanel(scene, size, { width: opts.width, height: opts.height, isVertical: true, motion: opts.motion, outScale: opts.outScale, boxblur: opts.boxblur });
+    const fill = panel ? Math.max(panel.slotW / panel.srcW, panel.slotH / panel.srcH) : 0;
+    if (!size || fill <= AF_PANEL_MAX_UPSCALE) {
+      kept.push(scene);
+      continue;
+    }
+    let cw = Math.ceil(opts.width * opts.outScale / AF_PANEL_MAX_UPSCALE / 2) * 2;
+    while (panelFitWidth(cw, opts.width, opts.outScale) < opts.width) cw += 2;
+    cw = Math.min(cw, even(size.width));
+    const fgW = panelFitWidth(cw, opts.width, opts.outScale);
+    const ch = Math.min(even(size.height), even(cw * opts.height / fgW * PANEL_MAX_FILL));
+    let crop = { x: Math.round((size.width - cw) / 2), y: Math.round((size.height - ch) / 2), w: cw, h: ch };
+    const label = scene.sourceLabel || scene.filePath;
+    const rows = rowsOf(scene);
+    const srcText = (_a = rows.find((r) => r.sourceTextPx)) == null ? void 0 : _a.sourceTextPx;
+    const dropScene = (textPx2, reason, extra = {}) => {
+      for (const r of rows) Object.assign(r, __spreadValues({ plan: "drop", textPx: textPx2, reason }, extra));
+      if (opts.mode === "refuse") throw new Error(`Render blocked: ${label}: ${reason}.`);
+      console.info(`[video-upscale] ${label}: dropped: ${reason}`);
+      kept.push(null);
+    };
+    let edgeClip;
+    if (srcText) {
+      const best = panelTextPx(srcText, cw);
+      if (best < MIN_TEXT_PX_AT_1080) {
+        dropScene(best, `its ${fill.toFixed(2)}x cover crop passes the AF crop limit, and framed at the limit its ${srcText}px text is ${best}px (needs ${MIN_TEXT_PX_AT_1080}px)`);
+        continue;
+      }
+      const frame = await readFrame(opts.ffmpegPath, scene, size).catch(() => null);
+      if (!frame) {
+        dropScene(null, `its ${fill.toFixed(2)}x cover crop passes the AF crop limit, and its frame could not be read to place a crop that cuts no text`);
+        continue;
+      }
+      const index = buildEdgeIndex(frame);
+      const measured = { smallRunPx: srcText, fontPx: srcText, readableWidth: Math.floor(1080 * srcText / MIN_TEXT_PX_AT_1080), lines: 0 };
+      const snap = snapPanelToTextGaps(index, { crop, pixelRatio: 1 }, { measured, searchFraction: 0.5, maxWidth: cw + 64 });
+      if (snap.clip.clipped) {
+        dropScene(snap.textPx, `its ${fill.toFixed(2)}x cover crop passes the AF crop limit, and every ${cw}px crop that fits cuts a line of text (lines wider than the readable width)`, { edgeClip: snap.clip });
+        continue;
+      }
+      crop = snap.crop;
+      edgeClip = snap.clip;
+    }
+    const drawn = panelCropPanel(crop, { width: opts.width, height: opts.height }, { outScale: opts.outScale });
+    const scale = drawn.slotW / drawn.srcW;
+    const textPx = srcText ? Math.round(srcText * scale * 10) / 10 : null;
+    if (textPx != null && textPx < MIN_TEXT_PX_AT_1080) {
+      dropScene(textPx, `its ${fill.toFixed(2)}x cover crop passes the AF crop limit, and framed at ${scale.toFixed(2)}x its ${srcText}px text is ${textPx}px (needs ${MIN_TEXT_PX_AT_1080}px)`);
+      continue;
+    }
+    for (const r of rows) Object.assign(r, __spreadValues({ plan: "panel", textPx, reason: `framed at ${scale.toFixed(2)}x (its cover crop would enlarge it ${fill.toFixed(2)}x, past the AF crop limit)` }, edgeClip ? { edgeClip } : {}));
+    console.info(`[video-upscale] ${label}: ${size.width}x${size.height} would fill ${fill.toFixed(2)}x; framed ${crop.w}x${crop.h} at ${scale.toFixed(2)}x${textPx != null ? `, text ${textPx}px` : ""}`);
+    kept.push(__spreadProps(__spreadValues({}, scene), { crop, fit: "cover" }));
+  }
+  const out = moveDroppedTime(scenes, kept);
+  if (!out.length) throw new Error("Render blocked: no source still is readable in a vertical video. Use a mobile-width capture or a photo.");
+  return out;
 }
 async function framedSceneStill(ffmpegPath, scene, opts) {
   const still = __spreadProps(__spreadValues({}, scene), { duration: 0.5 });
@@ -1936,7 +1648,8 @@ async function framedSceneStill(ffmpegPath, scene, opts) {
     height: opts.height,
     isVertical: true,
     fps: opts.fps,
-    caps: opts.caps
+    caps: opts.caps,
+    outScale: opts.outScale
   });
   const input = scene.type === "image" ? ["-framerate", String(opts.fps), "-loop", "1", "-t", "0.5", "-i", scene.filePath] : ["-i", scene.filePath];
   try {
@@ -1964,7 +1677,7 @@ function readVoiceRecording(aiMeta) {
   const script = typeof v.script === "string" ? v.script.trim() : "";
   const voiceId = typeof v.voiceId === "string" ? v.voiceId.trim() : "";
   if (!sourceHash || !script || !voiceId) return null;
-  return __spreadValues({ sourceHash, script, voiceId }, typeof v.at === "string" ? { at: v.at } : {});
+  return __spreadValues(__spreadValues(__spreadValues({ sourceHash, script, voiceId }, typeof v.at === "string" ? { at: v.at } : {}), typeof v.audioUrl === "string" && v.audioUrl.trim() ? { audioUrl: v.audioUrl.trim() } : {}), typeof v.sourceFile === "string" && v.sourceFile.trim() ? { sourceFile: v.sourceFile.trim() } : {});
 }
 function reusableVoiceScript(recorded, storedScript, voiceId) {
   if (!recorded) return null;
@@ -2785,13 +2498,98 @@ async function synthesizeVoiceover(input) {
   });
 }
 
+// src/video/output.ts
+import { mkdtemp, readFile as readFile5, rm as rm3, writeFile as writeFile5 } from "fs/promises";
+import { spawn as spawn2 } from "child_process";
+import { tmpdir as tmpdir5 } from "os";
+import { join as join6 } from "path";
+function outputScaleArgs(inPath, outPath, width, height) {
+  return [
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-i",
+    inPath,
+    "-vf",
+    `scale=${width}:${height}:flags=lanczos,setsar=1`,
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a?",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "20",
+    "-pix_fmt",
+    "yuv420p",
+    // One thread: the scale pass runs alone after the compositor freed its memory (small hosts).
+    "-threads",
+    "1",
+    "-c:a",
+    "copy",
+    "-movflags",
+    "+faststart",
+    outPath
+  ];
+}
+function runFfmpeg(ffmpegPath, args, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal == null ? void 0 : signal.aborted) return reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
+    const child = spawn2(ffmpegPath, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    child.stderr.on("data", (c) => void (err = `${err}${c}`.slice(-600)));
+    const onAbort = () => child.kill("SIGKILL");
+    signal == null ? void 0 : signal.addEventListener("abort", onAbort, { once: true });
+    child.on("error", (e) => (signal == null ? void 0 : signal.removeEventListener("abort", onAbort), reject(e)));
+    child.on("close", (code) => {
+      signal == null ? void 0 : signal.removeEventListener("abort", onAbort);
+      if (signal == null ? void 0 : signal.aborted) return reject(new Error("Generate video timed out. Try again, or use a shorter voiceover."));
+      if (code !== 0) return reject(new Error(`FFmpeg output scale failed (exit ${code}): ${err.trim() || "no output"}`));
+      resolve();
+    });
+  });
+}
+async function probeFile(path) {
+  const f = await measureVideoFile(path);
+  if (!f || !f.width || !f.height) return null;
+  return { width: f.width, height: f.height, durationSec: f.durationSec, videoStreamSec: f.videoStreamSec, audioStreamSec: f.audioStreamSec, hasAudio: f.hasAudio, tool: f.tool };
+}
+async function finishRenderOutput(input) {
+  const run = input.run || runFfmpeg;
+  const probe = input.probe || probeFile;
+  const dir = await mkdtemp(join6(tmpdir5(), "render-out-"));
+  try {
+    const inPath = join6(dir, "composed.mp4");
+    await writeFile5(inPath, input.bytes);
+    const first = await probe(inPath);
+    if (!first) throw new Error("Render blocked: the rendered file could not be measured (ffprobe / ffmpeg could not read its size).");
+    const { outputWidth: w, outputHeight: h } = input.layout;
+    if (first.width === w && first.height === h) return { bytes: input.bytes, probe: first, scaled: false, args: [] };
+    const outPath = join6(dir, "delivered.mp4");
+    const args = outputScaleArgs(inPath, outPath, w, h);
+    await run(input.ffmpegPath, args, input.signal);
+    const bytes = await readFile5(outPath);
+    if (!bytes.length) throw new Error("Render blocked: the output scale pass produced an empty file.");
+    const last = await probe(outPath);
+    if (!last) throw new Error("Render blocked: the delivered file could not be measured (ffprobe / ffmpeg could not read its size).");
+    if (last.width !== w || last.height !== h) throw new Error(`Render blocked: the delivered file is ${last.width}x${last.height}, not ${w}x${h}.`);
+    return { bytes, probe: last, scaled: true, args };
+  } finally {
+    await rm3(dir, { recursive: true, force: true }).catch(() => void 0);
+  }
+}
+
 // src/video/pace-pauses.ts
 import { randomUUID as randomUUID5 } from "crypto";
 import { spawnSync as spawnSync5 } from "child_process";
-import { mkdir as mkdir6, readFile as readFile5, rm as rm3, writeFile as writeFile5 } from "fs/promises";
-import { tmpdir as tmpdir5 } from "os";
-import { join as join6 } from "path";
+import { mkdir as mkdir6, readFile as readFile6, rm as rm4, writeFile as writeFile6 } from "fs/promises";
+import { tmpdir as tmpdir6 } from "os";
+import { join as join7 } from "path";
 var PACE_PAD_TARGET_WPS = 2.7;
+var PACE_PAD_MARGIN = 0.1;
 var PACE_PAD_MAX_PER_GAP = 0.6;
 var PACE_SLOW_MAX = 0.03;
 var PACE_TAIL_MAX_SECONDS = 1;
@@ -2875,15 +2673,17 @@ function paceRetimeFilter(plan, sampleRate = 44100) {
   return `${pauseSpliceFilter(plan.inserts, sampleRate).replace(/\[out\]$/, "[spliced]")};[spliced]${post.join(",")}[out]`;
 }
 async function widenVoicePauses(input) {
-  var _a, _b;
+  var _a, _b, _c, _d, _e;
   const slower = input.retime === "slower";
-  const target = (_a = input.targetWps) != null ? _a : slower ? PACE_RETIME_SLOWER.targetWps : PACE_PAD_TARGET_WPS;
-  const work = join6(tmpdir5(), `hskrg-pace-${randomUUID5().slice(0, 8)}`);
+  const bandTarget = input.band ? Math.round((input.band.max - PACE_PAD_MARGIN * (slower ? 2 : 1)) * 100) / 100 : null;
+  const target = (_b = (_a = input.targetWps) != null ? _a : bandTarget) != null ? _b : slower ? PACE_RETIME_SLOWER.targetWps : PACE_PAD_TARGET_WPS;
+  const ceiling = (_e = (_d = input.maxWps) != null ? _d : (_c = input.band) == null ? void 0 : _c.max) != null ? _e : PACE_FORMAT_BANDS.short.max;
+  const work = join7(tmpdir6(), `hskrg-pace-${randomUUID5().slice(0, 8)}`);
   await mkdir6(work, { recursive: true });
-  const src = join6(work, "in.mp3");
-  const out = join6(work, "out.mp3");
+  const src = join7(work, "in.mp3");
+  const out = join7(work, "out.mp3");
   try {
-    await writeFile5(src, input.bytes);
+    await writeFile6(src, input.bytes);
     const before = probeMediaDurationSeconds(input.ffmpegPath, src);
     const beforeWps = before > 0 ? input.words / before : 0;
     const same = { bytes: input.bytes, added: 0, beforeSeconds: before, afterSeconds: before, beforeWps, afterWps: beforeWps };
@@ -2905,26 +2705,26 @@ async function widenVoicePauses(input) {
     const after = probeMediaDurationSeconds(input.ffmpegPath, out);
     if (!(after > before)) return same;
     const afterWps = input.words / after;
-    if (afterWps > ((_b = input.maxWps) != null ? _b : SHORT_MAX_WORDS_PER_SECOND) && afterWps >= beforeWps) return same;
-    return { bytes: await readFile5(out), added: Math.round((after - before) * 100) / 100, slowed: plan.slow, tail: plan.tail, beforeSeconds: before, afterSeconds: after, beforeWps, afterWps };
+    if (afterWps > ceiling && afterWps >= beforeWps) return same;
+    return { bytes: await readFile6(out), added: Math.round((after - before) * 100) / 100, slowed: plan.slow, tail: plan.tail, beforeSeconds: before, afterSeconds: after, beforeWps, afterWps };
   } catch (e) {
     return { bytes: input.bytes, added: 0, beforeSeconds: 0, afterSeconds: 0, beforeWps: 0, afterWps: 0 };
   } finally {
-    await rm3(work, { recursive: true, force: true }).catch(() => void 0);
+    await rm4(work, { recursive: true, force: true }).catch(() => void 0);
   }
 }
 
 // src/video/render.ts
-import { mkdir as mkdir7, writeFile as writeFile7 } from "fs/promises";
-import { tmpdir as tmpdir7 } from "os";
-import { join as join8 } from "path";
+import { mkdir as mkdir7, writeFile as writeFile8 } from "fs/promises";
+import { tmpdir as tmpdir8 } from "os";
+import { join as join9 } from "path";
 import { createHash as createHash6, randomUUID as randomUUID6 } from "crypto";
 
 // src/video/cover-frame.ts
 import { spawnSync as spawnSync6 } from "child_process";
-import { mkdtemp, readFile as readFile6, rm as rm4, writeFile as writeFile6 } from "fs/promises";
-import { tmpdir as tmpdir6 } from "os";
-import { join as join7 } from "path";
+import { mkdtemp as mkdtemp2, readFile as readFile7, rm as rm5, writeFile as writeFile7 } from "fs/promises";
+import { tmpdir as tmpdir7 } from "os";
+import { join as join8 } from "path";
 var COVER_SIZES = {
   "youtube-long": { width: 1920, height: 1080 },
   "youtube-short": { width: 1080, height: 1920 },
@@ -2954,11 +2754,11 @@ function coverFrameArgs(input, out, target, atSeconds) {
 }
 async function extractCoverFrame(video, target, atSeconds = 1) {
   const ffmpeg = await ensureFfmpegPath();
-  const dir = await mkdtemp(join7(tmpdir6(), "cover-"));
+  const dir = await mkdtemp2(join8(tmpdir7(), "cover-"));
   try {
-    const src = join7(dir, "in.mp4");
-    const out = join7(dir, "cover.jpg");
-    await writeFile6(src, video);
+    const src = join8(dir, "in.mp4");
+    const out = join8(dir, "cover.jpg");
+    await writeFile7(src, video);
     const run = spawnSync6(
       /*turbopackIgnore: true*/
       ffmpeg,
@@ -2966,9 +2766,9 @@ async function extractCoverFrame(video, target, atSeconds = 1) {
       { encoding: "utf8" }
     );
     if (run.status !== 0) throw new Error(`Cover frame extraction failed: ${(run.stderr || "").slice(-200)}`);
-    return __spreadValues({ bytes: await readFile6(out), mime: "image/jpeg" }, COVER_SIZES[target]);
+    return __spreadValues({ bytes: await readFile7(out), mime: "image/jpeg" }, COVER_SIZES[target]);
   } finally {
-    await rm4(dir, { recursive: true, force: true });
+    await rm5(dir, { recursive: true, force: true });
   }
 }
 
@@ -3136,26 +2936,9 @@ function titleCardSvg(layout, opts) {
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${bg}"/>${texts}${marker}</svg>`;
 }
-var interFontPath = null;
-async function interFontFile() {
-  if (!interFontPath) {
-    interFontPath = (async () => {
-      const { loadInter } = await import("./caption-still-PLO5MAQU.js");
-      const buf = await loadInter();
-      if (!buf) return null;
-      const { writeFile: writeFile8 } = await import("fs/promises");
-      const { join: join9 } = await import("path");
-      const { tmpdir: tmpdir8 } = await import("os");
-      const path = join9(tmpdir8(), "hskrg-inter-700.ttf");
-      await writeFile8(path, Buffer.from(buf));
-      return path;
-    })().catch(() => null);
-  }
-  return interFontPath;
-}
 async function renderTitleCardPng(layout, opts) {
-  const { renderTextCardPng } = await import("./caption-still-PLO5MAQU.js");
-  const viaSatori = await renderTextCardPng({
+  const { renderTextCardPng } = await import("./caption-still-QGUBXGYK.js");
+  return renderTextCardPng({
     width: layout.width,
     height: layout.height,
     lines: layout.lines,
@@ -3164,16 +2947,7 @@ async function renderTitleCardPng(layout, opts) {
     safe: layout.safe,
     background: (opts == null ? void 0 : opts.background) || "#111111",
     color: (opts == null ? void 0 : opts.color) || "#ffffff"
-  }).catch(() => null);
-  if (viaSatori == null ? void 0 : viaSatori.length) return viaSatori;
-  const { Resvg } = await import("@resvg/resvg-js");
-  const svg = titleCardSvg(layout, opts);
-  const fontFile = await interFontFile();
-  const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: layout.width },
-    font: fontFile ? { fontFiles: [fontFile], defaultFontFamily: "Inter", sansSerifFamily: "Inter", loadSystemFonts: false } : void 0
   });
-  return Buffer.from(resvg.render().asPng());
 }
 
 // src/video/pre-render-validate.ts
@@ -3313,20 +3087,68 @@ function postersAreUnique(a, b) {
 }
 
 // src/video/render.ts
+async function voiceoverAudioFor(opts) {
+  var _a;
+  const ref = opts.reused ? (_a = opts.recorded) == null ? void 0 : _a.audioUrl : void 0;
+  if (ref && opts.store) {
+    const bytes = await opts.store.load(ref).catch(() => null);
+    if (bytes == null ? void 0 : bytes.length) {
+      await writeFile8(opts.outPath, bytes);
+      return {
+        // PLAT-876 voice backfill: a recording lifted from a render is AAC in an MP4 box (audio/mp4).
+        audio: { bytes, path: opts.outPath, mimeType: recordedAudioMime(bytes), voice: opts.recorded.voiceId, rate: "+0%", pitch: "+0Hz", provider: "platform" },
+        audioUrl: ref,
+        reusedAudio: true
+      };
+    }
+  }
+  const audio = await opts.tts();
+  const saved = opts.store ? await opts.store.save(audio.bytes, { voiceId: opts.voiceId, sourceHash: opts.sourceHash, mimeType: audio.mimeType, postId: opts.postId }).catch(() => null) : null;
+  return __spreadProps(__spreadValues({ audio }, saved ? { audioUrl: saved } : {}), { reusedAudio: false });
+}
+function recordedAudioMime(bytes) {
+  return bytes.length >= 8 && bytes.subarray(4, 8).toString("latin1") === "ftyp" ? "audio/mp4" : "audio/mpeg";
+}
+var SOCIAL_RENDER_AUDIO_MIX = "voice-only";
+function spokenVoiceoverText(draft, voiceoverRaw, brandName) {
+  return ensureVoiceoverEndsWithCta(String(voiceoverRaw || "").trim(), videoCtaOverlayText(draft, brandName));
+}
+var sec = (n) => typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.round(n * 1e3) / 1e3 : null;
 function stampRender(renderHash, input) {
-  const _a = input, { timing, voiceRecording } = _a, body = __objRest(_a, ["timing", "voiceRecording"]);
+  const _a = input, { timing, voiceRecording, probe, crops, legibility, stillMotion } = _a, body = __objRest(_a, ["timing", "voiceRecording", "probe", "crops", "legibility", "stillMotion"]);
   if (!body.endCard) throw new Error("Render blocked: the rendered video has no end card.");
   const vo = timing == null ? void 0 : timing.voiceoverSeconds;
+  const width = (probe == null ? void 0 : probe.width) || body.width;
+  const height = (probe == null ? void 0 : probe.height) || body.height;
+  const durationMs = (probe == null ? void 0 : probe.durationSec) ? Math.round(probe.durationSec * 1e3) : body.durationMs;
+  const burned = body.captions.length > 0;
   return __spreadProps(__spreadValues({}, body), {
-    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
+    width,
+    height,
+    aiMeta: __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadProps(__spreadValues(__spreadValues(__spreadProps(__spreadValues({
       renderHash,
       videoEndCard: body.endCard,
-      videoCaptionsBurned: body.captions.length > 0,
-      videoWidth: body.width,
-      videoHeight: body.height,
+      videoCaptionsBurned: burned
+    }, burned ? {} : { videoCaptionPlacement: null }), {
+      videoWidth: width,
+      videoHeight: height
+    }), probe ? { videoSizeSource: "probe" } : {}), body.aspectRatio ? { videoAspectRatio: body.aspectRatio } : {}), {
       // PLAT-597 / PLAT-618: which render fix this video was made with (preflight video.render-version).
-      videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION
-    }, Number.isFinite(body.durationMs) && body.durationMs > 0 ? { videoDurationMs: Math.round(body.durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {}), voiceRecording ? { voiceRecording } : {})
+      videoRenderVersion: SOCIAL_VIDEO_RENDER_VERSION,
+      videoAudioMix: SOCIAL_RENDER_AUDIO_MIX,
+      videoRenderPkg: SOCIAL_PACKAGE_VERSION
+    }), probe ? { videoFeatureSummary: renderFeatureSummary({ endCard: body.endCard, hasAudio: probe.hasAudio }) } : {}), (crops == null ? void 0 : crops.length) ? { videoCrops: crops.map((c) => __spreadValues({}, c)) } : {}), legibility ? { videoLegibility: __spreadValues({}, legibility) } : {}), probe && (sec(probe.videoStreamSec) != null || sec(probe.audioStreamSec) != null) ? { videoStreamDurations: { v: sec(probe.videoStreamSec), a: sec(probe.audioStreamSec) } } : {}), stillMotion ? { videoStillMotion: stillMotion } : {}), Number.isFinite(durationMs) && durationMs > 0 ? { videoDurationMs: Math.round(durationMs) } : {}), typeof vo === "number" && Number.isFinite(vo) && vo > 0 ? { voiceoverSeconds: Math.round(vo * 100) / 100 } : {}), (timing == null ? void 0 : timing.voiceoverWords) ? { voiceoverWords: timing.voiceoverWords } : {}), typeof (timing == null ? void 0 : timing.minSceneSec) === "number" && Number.isFinite(timing.minSceneSec) && timing.minSceneSec > 0 ? { videoMinSceneSec: Math.round(timing.minSceneSec * 100) / 100 } : {}), (timing == null ? void 0 : timing.script) ? { voiceoverScript: timing.script } : {}), voiceRecording ? { voiceRecording } : {})
+  });
+}
+function renderStampMeta(rendered, videoUrl) {
+  const url = String(videoUrl || "").trim();
+  if (!url) throw new Error("renderStampMeta needs the stored video URL (the stamp is bound to the file).");
+  const meta = __spreadValues({}, rendered.aiMeta);
+  const shake = meta.videoShake;
+  return __spreadProps(__spreadValues(__spreadValues(__spreadValues({}, meta), shake && Number.isFinite(shake.score) ? { videoShake: __spreadProps(__spreadValues({}, shake), { videoUrl: url }) } : {}), platformRenderSourceMeta(url)), {
+    // A re-render replaces an earlier owner upload: spread over the old ai_meta, this clears
+    // videoOrigin 'upload' (socialPostSource would otherwise still read the post as an upload).
+    videoOrigin: "render"
   });
 }
 function houseVoiceProblem(input) {
@@ -3383,18 +3205,18 @@ async function renderSocialVideo(input) {
   if (!target) return result;
   return __spreadProps(__spreadValues({}, result), { cover: await extractCoverFrame(result.bytes, target) });
 }
-async function paceShortVoice(audio, script, layoutId, postId, retime) {
+async function paceShortVoice(audio, script, layoutId, postId, retime, band) {
   var _a;
   if (layoutId !== "9:16" || !((_a = audio.bytes) == null ? void 0 : _a.length)) return audio;
   const words = countScriptWords(script);
   if (!words) return audio;
-  const paced = await widenVoicePauses({ bytes: audio.bytes, words, ffmpegPath: await ensureFfmpegPath(), retime });
+  const paced = await widenVoicePauses({ bytes: audio.bytes, words, ffmpegPath: await ensureFfmpegPath(), retime, band });
   if (!(paced.added > 0)) return audio;
   console.info(`social-video: ${postId || "draft"} voice re-timed by ${paced.added}s (${paced.beforeWps.toFixed(3)} to ${paced.afterWps.toFixed(3)} words/s${paced.slowed ? `, ${(paced.slowed * 100).toFixed(1)}% slower` : ""}${paced.tail ? `, ${paced.tail}s tail pause` : ""}), no extra TTS`);
   return __spreadProps(__spreadValues({}, audio), { bytes: paced.bytes });
 }
 async function renderSocialVideoCore(input) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
   const draft = input.draft;
   if (!(draft == null ? void 0 : draft.visual)) throw new Error("draft.visual is required");
   if (draft.visual.type !== "video") {
@@ -3406,6 +3228,7 @@ async function renderSocialVideoCore(input) {
   if (!voiceoverRaw) throw new Error("storyboard.voiceover is required");
   const aspectRatio = draft.visual.aspectRatio || "9:16";
   const layout = resolveSocialVideoLayout(aspectRatio);
+  const paceBand = postPaceBand({ form: "short", contentType: input.contentType, meta: draft });
   const ctaSpoken = videoCtaOverlayText(draft, input.brandName);
   const ctaEndCard = videoCtaPillText(draft, input.brandName, input.offerUrl);
   const renderHash = socialVideoRenderHash(input);
@@ -3445,10 +3268,10 @@ async function renderSocialVideoCore(input) {
       titleCard
     });
     if (beatScenes == null ? void 0 : beatScenes.length) {
-      const dir = input.workDir || join8(tmpdir7(), `title-${randomUUID6().slice(0, 8)}`);
+      const dir = input.workDir || join9(tmpdir8(), `title-${randomUUID6().slice(0, 8)}`);
       await mkdir7(dir, { recursive: true });
-      const titlePath = join8(dir, "title-card.png");
-      await writeFile7(titlePath, titleCard);
+      const titlePath = join9(dir, "title-card.png");
+      await writeFile8(titlePath, titleCard);
       beatScenes = [
         {
           filePath: titlePath,
@@ -3456,7 +3279,10 @@ async function renderSocialVideoCore(input) {
           duration: Math.max(2, Math.min(3, layout.hookShare ? 2.5 : 2.5)),
           transition: "fade",
           cameraMotion: "zoom-in",
-          fit: "contain"
+          fit: "contain",
+          // PLAT-876 PR-B QA r5: the internal title-card marker (no caller can set it): measured like any
+          // scene, but not content, and it never takes a dropped scene's time.
+          [TITLE_CARD_SCENE]: true
         },
         ...beatScenes
       ];
@@ -3467,15 +3293,18 @@ async function renderSocialVideoCore(input) {
   let voiceover = reused != null ? reused : ensureVoiceoverEndsWithCta(voiceoverRaw, ctaSpoken);
   let words = voiceover.split(/\s+/).filter(Boolean).length;
   const keepVo = Boolean(input.preserveVoiceover) || reused !== null;
-  if (!keepVo && layout.id === "16:9" && words < 120) {
+  const longRange = longFormWordTarget({ contentType: input.contentType });
+  if (!keepVo && layout.id === "16:9" && (words < longRange.min || words > longRange.max)) {
+    const side = words < longRange.min ? "short" : "long";
     if (!((_b = input.openaiKey) == null ? void 0 : _b.trim())) {
       throw new Error(
-        `Long-form voiceover is too short (${words} words). Need about 140 to 220 words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
+        `Long-form voiceover is too ${side} (${words} words). This post needs ${longRange.min} to ${longRange.max} words for a 60 to 90s YouTube cut. Re-run Fill for this long slot, then Generate video again.`
       );
     }
     const expanded = await expandLongFormVoiceover(
       { openaiKey: input.openaiKey.trim() },
       {
+        target: longRange,
         voiceover,
         captions: sb.captions,
         brandName: input.brandName || "Brand",
@@ -3486,7 +3315,7 @@ async function renderSocialVideoCore(input) {
     );
     if (!expanded.ok) {
       throw new Error(
-        `${expanded.error} Re-run Fill for this long slot, then Generate video again.`
+        `Long-form voiceover is too ${side} (${words} words): ${expanded.error} Re-run Fill for this long slot, then Generate video again.`
       );
     }
     voiceover = expanded.voiceover;
@@ -3524,7 +3353,8 @@ async function renderSocialVideoCore(input) {
     words = gate.words;
   }
   const captions = "";
-  await ensureFfmpegPath();
+  const ffmpegPath = await ensureFfmpegPath();
+  const deliver = (bytes) => finishRenderOutput({ bytes, layout, ffmpegPath, signal: input.signal });
   if ((_d = input.signal) == null ? void 0 : _d.aborted) {
     throw new Error("Generate video timed out. Try again, or use a shorter voiceover.");
   }
@@ -3544,8 +3374,16 @@ async function renderSocialVideoCore(input) {
     forceEdge: Boolean(input.skipPlatform || input.skipLocalClone),
     outPath: uniqueVoiceoverOutPath(voiceover)
   };
+  const sourceHash = voiceScriptHash(voiceoverRaw);
+  let audioUrl;
+  const voiceAudio = async () => {
+    const got = await voiceoverAudioFor({ recorded: input.recordedVoice, reused: reused !== null, sourceHash, voiceId: voiceIdForLock, postId: input.postId, store: input.voiceAudio, tts: () => synthesizeVoiceover(ttsInput), outPath: ttsInput.outPath });
+    audioUrl = got.audioUrl;
+    if (got.reusedAudio) console.info(`social-video: ${input.postId || "draft"} reused the recorded voice audio (no TTS call)`);
+    return got.audio;
+  };
   if (useBeats && (beatScenes == null ? void 0 : beatScenes.length)) {
-    const audio2 = await paceShortVoice(await synthesizeVoiceover(ttsInput), voiceover, layout.id, input.postId, input.voiceRetime);
+    const audio2 = await paceShortVoice(await voiceAudio(), voiceover, layout.id, input.postId, input.voiceRetime, paceBand);
     const useArchivePad2 = audio2.provider === "archive" || audio2.voice === ROB_ARCHIVE_VOICE_ID;
     const assembled2 = await assembleBeatSheetVideo({
       scenes: beatScenes,
@@ -3565,34 +3403,42 @@ async function renderSocialVideoCore(input) {
       signal: input.signal
     });
     assertRenderedDurationBand(layout.id, assembled2.durationMs);
-    return stampRender(renderHash, {
-      bytes: assembled2.bytes,
+    const out2 = await deliver(assembled2.bytes);
+    const motionMode = ((_h = input.motion) == null ? void 0 : _h.mode) || "kenburns";
+    const stamped = stampRender(renderHash, {
+      bytes: out2.bytes,
       mimeType: assembled2.mimeType,
-      width: assembled2.width || layout.width || SOCIAL_VIDEO_WIDTH,
-      height: assembled2.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+      width: out2.probe.width || SOCIAL_VIDEO_WIDTH,
+      height: out2.probe.height || SOCIAL_VIDEO_HEIGHT,
+      probe: out2.probe,
+      crops: assembled2.crops,
+      legibility: assembled2.legibilityFacts,
+      stillMotion: motionMode !== "kenburns" ? motionMode : assembled2.usedZoompan ? "zoompan" : "crop-pan",
       durationMs: assembled2.durationMs,
       voice: audio2.voice,
       captions,
       aspectRatio: layout.id,
       timeline: assembled2.timeline,
-      endCard: assembled2.timeline.ctaEndSeconds > 0,
+      // PLAT-876 PR-B QA r7: an end card counts only when its CTA was drawn (else stampRender blocks the render).
+      endCard: assembled2.timeline.ctaEndSeconds > 0 && assembled2.endCardDrawn !== false,
       posterBytes: poster == null ? void 0 : poster.bytes,
       posterHash: poster == null ? void 0 : poster.hash,
       headline: pre.headline,
-      voiceRecording: { sourceHash: voiceScriptHash(voiceoverRaw), script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() },
+      voiceRecording: __spreadValues({ sourceHash, script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() }, audioUrl ? { audioUrl } : {}),
       timing: {
         voiceoverSeconds: assembled2.timeline.voiceoverSeconds,
         voiceoverWords: countScriptWords(voiceover),
-        minSceneSec: ((_h = assembled2.sceneSeconds) == null ? void 0 : _h.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
+        minSceneSec: ((_i = assembled2.sceneSeconds) == null ? void 0 : _i.length) ? Math.min(...assembled2.sceneSeconds) : void 0,
         script: voiceover
       }
     });
+    return __spreadValues(__spreadProps(__spreadValues({}, stamped), { legibilityRows: assembled2.legibility }), assembled2.sceneSeconds ? { sceneSeconds: assembled2.sceneSeconds } : {});
   }
-  const audioPromise = synthesizeVoiceover(ttsInput).then((a) => paceShortVoice(a, voiceover, layout.id, input.postId, input.voiceRetime));
+  const audioPromise = voiceAudio().then((a) => paceShortVoice(a, voiceover, layout.id, input.postId, input.voiceRetime, paceBand));
   const stillsPromise = input.stills ? Promise.resolve(input.stills) : input.makeStills ? input.makeStills(draft) : Promise.reject(new Error("stills or makeStills is required"));
   const [stills, audio] = await Promise.all([stillsPromise, audioPromise]);
   const useArchivePad = audio.provider === "archive" || audio.voice === ROB_ARCHIVE_VOICE_ID;
-  if (!((_i = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _i.length) || !((_j = stills.bodyStill) == null ? void 0 : _j.length)) {
+  if (!((_j = stills == null ? void 0 : stills.hookStill) == null ? void 0 : _j.length) || !((_k = stills.bodyStill) == null ? void 0 : _k.length)) {
     throw new Error("hookStill and bodyStill buffers are required");
   }
   const assembled = await assembleVerticalVideo({
@@ -3612,21 +3458,27 @@ async function renderSocialVideoCore(input) {
     signal: input.signal
   });
   assertRenderedDurationBand(layout.id, assembled.durationMs);
+  const out = await deliver(assembled.bytes);
   return stampRender(renderHash, {
-    bytes: assembled.bytes,
+    bytes: out.bytes,
     mimeType: assembled.mimeType,
-    width: assembled.width || layout.width || SOCIAL_VIDEO_WIDTH,
-    height: assembled.height || layout.height || SOCIAL_VIDEO_HEIGHT,
+    width: out.probe.width || SOCIAL_VIDEO_WIDTH,
+    height: out.probe.height || SOCIAL_VIDEO_HEIGHT,
+    probe: out.probe,
+    crops: assembled.crops,
+    legibility: assembled.legibilityFacts,
+    stillMotion: "two-still",
     durationMs: assembled.durationMs,
     voice: audio.voice,
     captions,
     aspectRatio: layout.id,
     timeline: assembled.timeline,
-    endCard: assembled.timeline.ctaEndSeconds > 0,
+    // PLAT-876 PR-B QA r7: an end card counts only when its CTA was drawn (else stampRender blocks the render).
+    endCard: assembled.timeline.ctaEndSeconds > 0 && assembled.endCardDrawn !== false,
     posterBytes: poster == null ? void 0 : poster.bytes,
     posterHash: poster == null ? void 0 : poster.hash,
     headline: pre.headline,
-    voiceRecording: { sourceHash: voiceScriptHash(voiceoverRaw), script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() },
+    voiceRecording: __spreadValues({ sourceHash, script: voiceover, voiceId: voiceIdForLock, at: (/* @__PURE__ */ new Date()).toISOString() }, audioUrl ? { audioUrl } : {}),
     timing: {
       voiceoverSeconds: assembled.timeline.voiceoverSeconds,
       voiceoverWords: countScriptWords(voiceover),
@@ -3691,18 +3543,18 @@ var AURAFLUX_VIDEO_SCENE_REGISTRY = [
 
 // src/video/conform-video.ts
 async function conformVideo(bytes, action, t, ffmpegPath) {
-  const { mkdtemp: mkdtemp2, readFile: readFile7, rm: rm5, writeFile: writeFile8 } = await import("fs/promises");
-  const { tmpdir: tmpdir8 } = await import("os");
-  const { join: join9 } = await import("path");
-  const { spawn: spawn2 } = await import("child_process");
+  const { mkdtemp: mkdtemp4, readFile: readFile9, rm: rm7, writeFile: writeFile10 } = await import("fs/promises");
+  const { tmpdir: tmpdir10 } = await import("os");
+  const { join: join11 } = await import("path");
+  const { spawn: spawn4 } = await import("child_process");
   const bin = ffmpegPath || await ensureFfmpegPath();
-  const dir = await mkdtemp2(join9(tmpdir8(), "conform-"));
+  const dir = await mkdtemp4(join11(tmpdir10(), "conform-"));
   try {
-    const input = join9(dir, "in.mp4");
-    const output = join9(dir, "out.mp4");
-    await writeFile8(input, bytes);
+    const input = join11(dir, "in.mp4");
+    const output = join11(dir, "out.mp4");
+    await writeFile10(input, bytes);
     await new Promise((resolve, reject) => {
-      const p = spawn2(
+      const p = spawn4(
         /*turbopackIgnore: true*/
         bin,
         ffmpegConformArgs(input, output, action, t),
@@ -3718,12 +3570,127 @@ async function conformVideo(bytes, action, t, ffmpegPath) {
         else reject(new Error(`ffmpeg exited ${code}: ${err.slice(-300)}`));
       });
     });
-    return await readFile7(output);
+    return await readFile9(output);
   } finally {
-    await rm5(dir, { recursive: true, force: true });
+    await rm7(dir, { recursive: true, force: true });
   }
 }
+
+// src/video/voice-backfill.ts
+import { spawn as spawn3 } from "child_process";
+import { mkdtemp as mkdtemp3, readFile as readFile8, rm as rm6, writeFile as writeFile9 } from "fs/promises";
+import { tmpdir as tmpdir9 } from "os";
+import { join as join10 } from "path";
+function classifyRenderAudio(stamp, probe) {
+  if (!stamp) return { kind: "undecided", reason: "No render stamp for this file: it was not made by the shared renderer, so its audio cannot be confirmed as voice only." };
+  if (stamp.audioMix === "mixed") return { kind: "mixed", reason: "The render stamp says the audio was mixed with non-voice audio (a music bed)." };
+  if (probe.audioStreams > 1) return { kind: "mixed", reason: `The file has ${probe.audioStreams} audio streams; the renderer writes one (the voice).` };
+  if (probe.audioStreams < 1) return { kind: "undecided", reason: "The file has no audio stream (no voice to keep)." };
+  if (stamp.audioMix !== SOCIAL_RENDER_AUDIO_MIX) return { kind: "undecided", reason: "The render stamp does not say what the audio holds." };
+  if (probe.audioCodec !== "aac") return { kind: "undecided", reason: `The audio is ${probe.audioCodec || "unknown"}, not the renderer's AAC: the file was changed after the render.` };
+  if (!stamp.spokenText.trim() || !stamp.sourceScript.trim()) return { kind: "undecided", reason: "The render stamp has no spoken script; the caption is never used as the recording text." };
+  if (!stamp.voiceId.trim()) return { kind: "undecided", reason: "The render stamp has no voice id." };
+  return { kind: "voice-only", reason: "Shared renderer output (voice is its only audio input), one AAC audio stream." };
+}
+function runFfmpeg2(ffmpegPath, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn3(
+      /*turbopackIgnore: true*/
+      ffmpegPath,
+      args,
+      { stdio: ["ignore", "ignore", "pipe"] }
+    );
+    let stderr = "";
+    p.stderr.on("data", (d) => {
+      stderr += d.toString("utf8");
+      if (stderr.length > 2e5) stderr = stderr.slice(-1e5);
+    });
+    p.on("error", reject);
+    p.on("close", (code) => resolve({ code, stderr }));
+  });
+}
+function parseRenderAudioProbe(text) {
+  const audio = [...text.matchAll(/Stream #\d+:\d+[^\n]*?: Audio: ([a-z0-9_]+)/gi)];
+  const d = text.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  const durationSec = d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null;
+  return { audioStreams: audio.length, audioCodec: audio[0] ? audio[0][1].toLowerCase() : "", durationSec: durationSec && durationSec > 0 ? durationSec : null };
+}
+async function probeRenderAudio(ffmpegPath, filePath) {
+  const r = await runFfmpeg2(ffmpegPath, ["-hide_banner", "-i", filePath]);
+  if (!/Input #0/.test(r.stderr)) throw new Error(`ffmpeg could not read ${filePath}: ${r.stderr.trim().split("\n").pop() || "no output"}`);
+  return parseRenderAudioProbe(r.stderr);
+}
+async function trailingSilenceStart(ffmpegPath, filePath, durationSec) {
+  const r = await runFfmpeg2(ffmpegPath, ["-hide_banner", "-i", filePath, "-map", "0:a:0", "-af", "silencedetect=noise=-60dB:d=0.3", "-f", "null", "-"]);
+  if (r.code !== 0) throw new Error(`ffmpeg silencedetect failed: ${r.stderr.trim().split("\n").pop() || r.code}`);
+  const starts = [...r.stderr.matchAll(/silence_start:\s*(-?\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  const ends = [...r.stderr.matchAll(/silence_end:\s*(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  if (!starts.length) return null;
+  const last = starts[starts.length - 1];
+  const closed = ends.length >= starts.length ? ends[starts.length - 1] : null;
+  if (closed !== null && closed < durationSec - 0.1) return null;
+  return last > 0.5 ? last : null;
+}
+var VOICE_BACKFILL_TAIL_SECONDS = 0.15;
+async function extractVoiceTrack(video, opts) {
+  var _a, _b, _c;
+  const dir = await mkdtemp3(join10(tmpdir9(), "voice-backfill-"));
+  try {
+    const src = join10(dir, "render.mp4");
+    const out = join10(dir, "voice.m4a");
+    await writeFile9(src, video);
+    const probe = await probeRenderAudio(opts.ffmpegPath, src);
+    if (probe.audioStreams < 1) throw new Error("The render has no audio stream.");
+    const total = (_a = probe.durationSec) != null ? _a : 0;
+    const stamped = opts.voiceSeconds && Number.isFinite(opts.voiceSeconds) && opts.voiceSeconds > 0 ? opts.voiceSeconds : null;
+    const voiceEnd = stamped != null ? stamped : total > 0 ? await trailingSilenceStart(opts.ffmpegPath, src, total) : null;
+    const cut = voiceEnd !== null && total > 0 && voiceEnd + VOICE_BACKFILL_TAIL_SECONDS < total ? Math.round((voiceEnd + VOICE_BACKFILL_TAIL_SECONDS) * 1e3) / 1e3 : null;
+    const r = await runFfmpeg2(opts.ffmpegPath, ["-hide_banner", "-loglevel", "error", "-y", "-i", src, "-map", "0:a:0", "-vn", "-acodec", "copy", ...cut ? ["-t", String(cut)] : [], "-movflags", "+faststart", out]);
+    if (r.code !== 0) throw new Error(`ffmpeg could not copy the audio: ${r.stderr.trim().split("\n").pop() || r.code}`);
+    const bytes = await readFile8(out);
+    const got = await probeRenderAudio(opts.ffmpegPath, out);
+    if (got.audioStreams !== 1 || !bytes.length) throw new Error("The copied voice track is empty.");
+    return { bytes, mimeType: "audio/mp4", durationSec: (_c = (_b = got.durationSec) != null ? _b : cut) != null ? _c : total, probe };
+  } finally {
+    await rm6(dir, { recursive: true, force: true }).catch(() => void 0);
+  }
+}
+async function backfillVoiceRecording(post, deps) {
+  var _a, _b, _c;
+  const base = { id: post.id, desk: post.desk, file: post.file };
+  if ((_a = post.recording) == null ? void 0 : _a.audioUrl) return __spreadProps(__spreadValues({}, base), { status: "already-recorded", needsNewRecording: false, durationSec: null, reason: `Already recorded (${post.recording.audioUrl}).` });
+  if (!post.file) return __spreadProps(__spreadValues({}, base), { status: "no-render", needsNewRecording: false, durationSec: null, reason: "No video file on the post." });
+  if (!post.stamp) return __spreadProps(__spreadValues({}, base), { status: "no-render", needsNewRecording: true, durationSec: null, reason: "The video is not a shared-renderer render (no render stamp for this file): its re-render needs one new recording." });
+  if (post.stamp.file !== post.file) return __spreadProps(__spreadValues({}, base), { status: "undecided", needsNewRecording: true, durationSec: null, reason: "The render stamp is for another file." });
+  const video = await deps.loadFile(post.file);
+  if (!(video == null ? void 0 : video.length)) throw new Error(`${post.desk} ${post.id}: the video file is missing from storage (${post.file}).`);
+  const dir = await mkdtemp3(join10(tmpdir9(), "voice-backfill-probe-"));
+  let probe;
+  try {
+    const p = join10(dir, "render.mp4");
+    await writeFile9(p, video);
+    probe = await probeRenderAudio(deps.ffmpegPath, p);
+  } finally {
+    await rm6(dir, { recursive: true, force: true }).catch(() => void 0);
+  }
+  const c = classifyRenderAudio(post.stamp, probe);
+  if (c.kind !== "voice-only") return __spreadProps(__spreadValues({}, base), { status: c.kind, needsNewRecording: true, durationSec: probe.durationSec, reason: c.reason });
+  const voice = await extractVoiceTrack(video, { ffmpegPath: deps.ffmpegPath, voiceSeconds: post.stamp.voiceSeconds });
+  const sourceHash = voiceScriptHash(post.stamp.sourceScript);
+  const recording = {
+    sourceHash,
+    script: post.stamp.spokenText.trim(),
+    voiceId: post.stamp.voiceId.trim(),
+    at: ((_c = (_b = deps.now) == null ? void 0 : _b.call(deps)) != null ? _c : /* @__PURE__ */ new Date()).toISOString(),
+    sourceFile: post.file
+  };
+  if (!deps.apply) return __spreadProps(__spreadValues({}, base), { status: "voice-only", needsNewRecording: false, durationSec: voice.durationSec, reason: c.reason, recording });
+  const audioUrl = await deps.store.save(voice.bytes, { voiceId: recording.voiceId, sourceHash, mimeType: voice.mimeType, postId: post.id });
+  if (!audioUrl) throw new Error(`${post.desk} ${post.id}: the voice store did not save the recording (no storage configured?).`);
+  return __spreadProps(__spreadValues({}, base), { status: "voice-only", needsNewRecording: false, durationSec: voice.durationSec, reason: c.reason, recording: __spreadProps(__spreadValues({}, recording), { audioUrl }) });
+}
 export {
+  AF_PANEL_MAX_UPSCALE,
   APPROVED_VIDEO_PREFIX,
   AURAFLUX_VIDEO_SCENE_REGISTRY,
   COMPOSITOR_FFMPEG_THREADS,
@@ -3737,10 +3704,16 @@ export {
   HSKRG_PLATFORM_TTS_VOICE_ID,
   KEN_BURNS_SUPERSAMPLE,
   LEGIBILITY_FRAME,
+  LONG_SCRIPT_WORDS,
+  LONG_TARGET_SECONDS,
   MAX_PANEL_UPSCALE,
   MIN_TEXT_PX_AT_1080,
   NATURAL_WORDS_PER_SECOND,
   OVERNIGHT_VIDEO_MAX_FAILURES,
+  PACE_CONTENT_BANDS,
+  PACE_FORMAT_BANDS,
+  PACE_HOOK_MAX_WPS,
+  PACE_HOOK_SECONDS,
   PANEL_TARGET_TEXT_PX_AT_1080,
   ROB_ARCHIVE_VOICE_FILENAME,
   ROB_ARCHIVE_VOICE_ID,
@@ -3748,6 +3721,7 @@ export {
   ROB_LOCAL_VOICE_ID,
   SHORT_MAX_SECONDS,
   SHORT_MAX_WORDS_PER_SECOND,
+  SHORT_MIN_CONTENT_SHARE,
   SHORT_MIN_SCENE_SECONDS,
   SHORT_MIN_SECONDS,
   SHORT_SCRIPT_HOW_TO_PASS,
@@ -3756,8 +3730,10 @@ export {
   SHORT_TARGET_SECONDS,
   SHORT_VOICE_CHARS,
   SOCIAL_BODY_SECONDS,
+  SOCIAL_CONTENT_TYPES,
   SOCIAL_CTA_END_SECONDS,
   SOCIAL_HOOK_SECONDS,
+  SOCIAL_RENDER_AUDIO_MIX,
   SOCIAL_VIDEO_END_BUFFER_SECONDS,
   SOCIAL_VIDEO_GENERATING_STALE_MS,
   SOCIAL_VIDEO_HEIGHT,
@@ -3786,6 +3762,7 @@ export {
   VOICEOVER_PRESENCE_GAIN_DB,
   VOICEOVER_PRESENCE_HZ,
   VOICEOVER_START_PAD_MS,
+  VOICE_BACKFILL_TAIL_SECONDS,
   applyVerticalLegibility,
   approvedVideoKey,
   assembleBeatSheetVideo,
@@ -3794,6 +3771,7 @@ export {
   assertShortsPreRender,
   assignBeatTimestamps,
   atempoChain,
+  backfillVoiceRecording,
   beatSheetTotalSeconds,
   buildEdgeIndex,
   buildEdgeVoiceoverSsml,
@@ -3810,10 +3788,14 @@ export {
   captionsFromSpokenVoiceover,
   checkVerticalUiSource,
   chunkCaptionLine,
+  classifyRenderAudio,
   clearOvernightGenerateFailures,
   coalesceIdenticalImageScenes,
   conformVideo,
+  containCropPanel,
+  contentTypeOfMeta,
   countScriptWords,
+  coverCropPanel,
   coverFrameArgs,
   coverTargetFor,
   cuesFromSceneCaptions,
@@ -3825,8 +3807,11 @@ export {
   escapeXmlText,
   estimateSpokenSeconds,
   extractCoverFrame,
+  extractVoiceTrack,
   ffmpegAvailable,
+  finishRenderOutput,
   focusTransformForBox,
+  frameOverUpscaledScenes,
   frameShift,
   headlineFromPost,
   headlineIsGroundedInPost,
@@ -3843,19 +3828,26 @@ export {
   isSocialVideoGeneratingBusy,
   layoutTitleCard,
   logVideoBeatManifest,
+  longScriptGateFor,
+  longScriptRetrySteps,
   markSocialVideoGenerating,
   measureSmallText,
   measureVideoShake,
   measureVideoShakeBytes,
   motionSupersample,
+  moveDroppedTime,
   moveVideoToApprovedPrefix,
   naturalVoiceRate,
   normalizeSceneDurationsToVoiceover,
+  outputScaleArgs,
   overnightGenerateExhausted,
   overnightGenerateFailureCount,
   paceOverLimitText,
   padScenesToDuration,
+  panelCropPanel,
+  panelFitWidth,
   parseFfmpegVideoSize,
+  parseRenderAudioProbe,
   parseVideoSize,
   pavilionStaffUiSource,
   placementScale,
@@ -3863,18 +3855,23 @@ export {
   planVideoBeats,
   polishVoiceoverAudio,
   postNeedsVideoGenerate,
+  postPaceBand,
   posterFrameHash,
   postersAreUnique,
   postsNeedingOvernightVideoGenerate,
   postsNeedingVideoGenerate,
   probeMediaDurationSeconds,
+  probeRenderAudio,
   probeSceneSize,
   readGrayFrame,
   readVoiceRecording,
   recordOvernightGenerateFailure,
+  recordedAudioMime,
   renderCaptionOverlayPng,
+  renderFeatureSummary,
   renderSocialVideo,
   renderSocialVideoOnce,
+  renderStampMeta,
   renderTitleCardPng,
   resetFfmpegFilterCache,
   resolveArchiveVoiceoverCandidates,
@@ -3886,19 +3883,26 @@ export {
   reusableVoiceScript,
   rewriteVideoUrl,
   scaleCropFilter,
+  sceneCropPanel,
+  scriptWordTarget,
   shakeFromGrayFrames,
   shakeFromShifts,
+  shortLegibilityFacts,
+  shortLegibilityProblem,
   shortOfferLabel,
   shortPaceVerdict,
   shortScriptFits,
   shortScriptGate,
+  shortScriptGateFor,
   shouldOvernightFillVideoSlots,
   snapPanelToTextGaps,
+  socialContentTypeOf,
   socialVideoDurationIssue,
   socialVideoRenderHash,
   splitCopyLines,
   splitVoiceoverPhrases,
   spokenClauseForBeat,
+  spokenVoiceoverText,
   stampRender,
   storedPlatformVoiceId,
   synthesizeEdgeSsml,
@@ -3911,6 +3915,7 @@ export {
   titleCardSafeZone,
   titleCardSvg,
   toTitleCaseHeadline,
+  trailingSilenceStart,
   uiStillPanOffsets,
   unapprovedVideoKeysToDelete,
   uniquePosterFrame,
@@ -3921,7 +3926,11 @@ export {
   videoCtaPillText,
   videoObjectKey,
   videoShakeMessage,
+  voicePaceBand,
+  voicePaceHookMax,
+  voicePaceVerdict,
   voiceScriptHash,
+  voiceoverAudioFor,
   voiceoverFromBeats,
   voiceoverScriptOf,
   wordGapPx,

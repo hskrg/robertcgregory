@@ -8,7 +8,7 @@
  * Creates database rcg_role_it and role rcg_staff, and drops both at the end.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { skipUnlessSafeTestDb, testDatabaseUrl } from '@/lib/test/safe-test-db'
@@ -30,6 +30,8 @@ import { RCG_BRAND_WRITER_OFF } from '../brand-writer'
 import { RCG_BRAND_VERSIONS_MISSING, activeBrandKit } from './brand-kits'
 import { ROB_OUTBOUND_DEFAULT_DAILY_CAP, assignProspectsProgram, listJobLinks, robOutboundDailyCap, saveJobLink } from '@hskrg/rcg/server'
 import { SESSION_COOKIE, signSession } from '../session'
+import { rcgPreflightDeps } from './preflight-context'
+import { useMeasuredRcgContext } from './preflight-testing'
 // @ts-expect-error plain ESM script without types
 import { dryRun, parseGrants } from '../../../scripts/rcg-staff-role-preview.mjs'
 
@@ -49,6 +51,9 @@ const root = join(__dirname, '..', '..', '..')
 const ROLE_SQL = readFileSync(join(root, 'db', 'rcg_staff_role.sql'), 'utf8')
 const BUFFER_VIEW_SQL = readFileSync(join(root, 'db', 'rcg_buffer_view.sql'), 'utf8')
 const BRAND_VERSIONS_SQL = readFileSync(join(root, 'db', 'rcg_brand_kit_versions_view.sql'), 'utf8')
+// PLAT-936 (new in PLAT-876): read guarded so this file loads on a base without it; the tests assert it exists.
+const OTHER_KITS_PATH = join(root, 'db', 'plat-936-rcg-other-brand-kits.sql')
+const OTHER_KITS_SQL = existsSync(OTHER_KITS_PATH) ? readFileSync(OTHER_KITS_PATH, 'utf8') : ''
 const PROGRAMS_SQL = readFileSync(join(root, 'db', 'rcg_referral_programs.sql'), 'utf8')
 const TABLES_SQL = readFileSync(join(root, 'test', 'fixtures', 'platform-rcg-tables.sql'), 'utf8')
 
@@ -536,7 +541,8 @@ function fakeR2() {
   return { cfg, objects }
 }
 
-const socialEnv = { ...env }
+// PLAT-960: the social kill switch is fail closed; this local test process turns production on (as npm test does).
+const socialEnv = { ...env, SOCIAL_PRODUCTION_ENABLED: 'true' }
 const socialReq = (method: string, body?: unknown, path = '/api/staff/social') =>
   new NextRequest(new URL(path, 'https://robertcgregory.com'), {
     method,
@@ -570,7 +576,7 @@ test('Social: Write with PLAT-581 link choices and the YouTube title box; PLAT-6
   assert.deepEqual([view.date, view.time], [`${NEXT_YEAR}-03-05`, '15:00'])
 })
 
-test('Social: media upload is conformed and stored, then attached; approve rules; TikTok stays on hskrg.com', { skip }, async () => {
+test('Social: media upload is conformed and stored, then attached; approve rules; TikTok stays on hskrg.com', { skip }, async (t) => {
   const sharp = (await import('sharp')).default
   const png = await sharp({ create: { width: 1200, height: 1200, channels: 3, background: '#1a2744' } }).png().toBuffer()
   const uploadId = 'b'.repeat(32)
@@ -583,9 +589,27 @@ test('Social: media upload is conformed and stored, then attached; approve rules
   assert.ok([...r2.objects.keys()].some((k) => k.startsWith('rob-referrals-media/') && !k.includes('/tmp/')))
   assert.ok(![...r2.objects.keys()].some((k) => k.includes('/tmp/')), 'upload parts are removed')
 
-  const w = await act({ action: 'write', network: 'linkedin', format: 'image', link: 'micro1-company', caption: 'Teams with data work can partner on AI projects.', date: `${NEXT_YEAR}-04-01`, time: '09:30', mediaUrl: media.url })
+  const w = await act({ action: 'write', network: 'linkedin', format: 'image', link: 'micro1-company', caption: 'Teams with data work can partner on AI projects. #AIdata #DataWork #RemoteWork', date: `${NEXT_YEAR}-04-01`, time: '09:30', mediaUrl: media.url })
   assert.equal(w.status, 200, String(w.body.error))
+  // No network: the media facts are the shared measured fixtures (the test R2 file is not on the
+  // public host). PLAT-936: the other brands' kits are still read from Postgres as rcg_staff.
+  const realOtherKits = rcgPreflightDeps.loadOtherKits
+  const restoreCtx = useMeasuredRcgContext({ id: String(w.body.id), caption: 'Teams with data work can partner on AI projects. #AIdata #DataWork #RemoteWork', title: '' })
+  rcgPreflightDeps.loadOtherKits = realOtherKits
+  t.after(restoreCtx)
   assert.match(String((await act({ action: 'approve', id: w.body.id, note: '' })).body.error), /review note/)
+  // PLAT-936: until db/plat-936-rcg-other-brand-kits.sql is applied the other brands' kits cannot be
+  // read, so Approve is refused (fail closed) and the post stays held.
+  const closed = await act({ action: 'approve', id: w.body.id, note: 'Copy and image checked.' })
+  assert.equal(closed.status, 409)
+  assert.match(String(closed.body.error), /other brands' approved kits could not be read.*PLAT-936, fail closed/)
+  assert.equal((await owner.query(`select status from staff_social_posts where id = $1`, [w.body.id])).rows[0].status, 'held')
+  assert.ok(OTHER_KITS_SQL, 'db/plat-936-rcg-other-brand-kits.sql exists')
+  // Apply it (as Rob would), twice: it is idempotent. An approved Pavilion kit is in the registry.
+  await owner.query(OTHER_KITS_SQL)
+  await owner.query(OTHER_KITS_SQL)
+  await owner.query(`insert into pavilion_brand_kits (id, workspace_id, status, title, inputs, output_json, approved_at)
+    values ('bk_pav', 'pavilion', 'approved', 'Pavilion', '{"brandName":"Pavilion"}'::jsonb, '{"growth":{"seo":{"pillars":[{"name":"Staff home"},{"name":"Memberships"}]}}}'::jsonb, now())`)
   const ok = await act({ action: 'approve', id: w.body.id, note: 'Copy and image checked.' })
   assert.equal(ok.status, 200, String(ok.body.error))
   const approved = (await owner.query(`select status, approved_by, review_note from staff_social_posts where id = $1`, [w.body.id])).rows[0]
@@ -596,7 +620,8 @@ test('Social: media upload is conformed and stored, then attached; approve rules
   await owner.query(`insert into staff_social_posts (id, owner_scope, account_key, network, format, caption, scheduled_at, status) values ('sp_tt', 'rob-referrals', 'tiktok', 'tiktok', 'short', 'x', now() + interval '30 days', 'held')`)
   assert.match(String((await act({ action: 'approve', id: 'sp_tt', note: 'ok' })).body.error), /hskrg\.com/)
   const yt = (await owner.query(`select id from staff_social_posts where caption like 'How AI data roles work%'`)).rows[0].id
-  assert.match(String((await act({ action: 'approve', id: yt, note: 'ok' })).body.error), /video/)
+  // Refused either way: the code repair runs first (caption), then the missing video.
+  assert.match(String((await act({ action: 'approve', id: yt, note: 'ok' })).body.error), /video|Check it, then Approve again/)
 })
 
 test('PLAT-871 line 7: my gallery as rcg_staff: the label per channel, a hand pick keeps the still identity, the 90-day rule holds', { skip }, async () => {
@@ -707,6 +732,9 @@ test('PLAT-554: Brand kit hand entry, Fields, approve as rcg_staff; rob-referral
     kitId: kit.id,
     fields: {
       positioning: { statement: 'Rob connects teams with paid AI data projects.', uvp: 'Real roles, disclosed referrals.' },
+      // The kit preflight's required fields (vendored @hskrg/brand-kit 1.4.26): ICP summary and a tone keyword.
+      icpSummary: 'People looking for paid AI data work',
+      toneKeywords: ['plain'],
       voice: { dos: ['Plain words'], donts: ['Hype'], examples: ['Project roles are open this week.'] },
       generation: { audience: 'People looking for AI data work', proof: ['Referral partner since 2024'], bannedTerms: ['guaranteed income'] },
     },
@@ -718,6 +746,19 @@ test('PLAT-554: Brand kit hand entry, Fields, approve as rcg_staff; rob-referral
   // Apply the versions view (as Rob would), twice to prove it is idempotent. Snapshots then land.
   await owner.query(BRAND_VERSIONS_SQL)
   await owner.query(BRAND_VERSIONS_SQL)
+  // PLAT-936: the other-brands view (applied in the Social test) is select-only, approved kits of other
+  // workspaces only (the draft BR kit and RCG's own kit are not in it).
+  assert.equal((await owner.query(`select count(*)::int as n from pg_views where schemaname = 'rcg' and viewname = 'other_brand_kits'`)).rows[0].n, 1, 'rcg.other_brand_kits is applied')
+  assert.deepEqual((await q(`select workspace_id, status from rcg.other_brand_kits order by workspace_id`)).rows, [{ workspace_id: 'pavilion', status: 'approved' }])
+  assert.ok(['42501', '55000'].includes(await code(q(`update rcg.other_brand_kits set title = 'x'`))), 'refused (no right; the view is not updatable)')
+  assert.ok(['42501', '55000'].includes(await code(q(`delete from rcg.other_brand_kits`))), 'refused (no right; the view is not updatable)')
+  // A registry read failure refuses the kit (fail closed): no select right, then Approve answers 422.
+  await owner.query(`revoke select on rcg.other_brand_kits from rcg_staff`)
+  const closed = await brand({ action: 'approve', kitId: kit.id })
+  assert.equal(closed.status, 422)
+  assert.match(String(closed.body.error), /other brands' kits could not be read \(permission denied/)
+  assert.notEqual((await owner.query(`select status from pavilion_brand_kits where id = $1`, [kit.id])).rows[0].status, 'approved')
+  await owner.query(`grant select on rcg.other_brand_kits to rcg_staff`)
   const approved = await brand({ action: 'approve', kitId: kit.id })
   assert.equal(approved.status, 200, String(approved.body.error))
   assert.equal(approved.body.warning, undefined)

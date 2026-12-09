@@ -63,10 +63,13 @@ __export(src_exports, {
   POOL_WORKSPACE: () => POOL_WORKSPACE,
   PROSPECT_STATUSES: () => PROSPECT_STATUSES,
   RCG_ACCOUNTS_RETURN: () => RCG_ACCOUNTS_RETURN,
+  RCG_PACKAGE_VERSION: () => RCG_PACKAGE_VERSION,
   RCG_RETURN_ORIGIN: () => RCG_RETURN_ORIGIN,
   RCG_RETURN_PATHS: () => RCG_RETURN_PATHS,
   RCG_VOICE_DIRECTION: () => RCG_VOICE_DIRECTION,
   ROBOTS_AGENT: () => ROBOTS_AGENT,
+  ROB_ABOUT_LINE: () => ROB_ABOUT_LINE,
+  ROB_BRAND_NAME: () => ROB_BRAND_NAME,
   ROB_BUFFER_NETWORKS: () => ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED: () => ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER: () => ROB_BUFFER_OWNER,
@@ -112,12 +115,15 @@ __export(src_exports, {
   ROB_REFERRAL_FORMATS: () => ROB_REFERRAL_FORMATS,
   ROB_REFERRAL_TOPICS: () => ROB_REFERRAL_TOPICS,
   ROB_SHORT_MAX_SECONDS: () => ROB_SHORT_MAX_SECONDS,
+  ROB_SIGNATURE_LINE: () => ROB_SIGNATURE_LINE,
   ROB_SOURCE_LABEL: () => ROB_SOURCE_LABEL,
   ROB_SOURCING_RULES: () => ROB_SOURCING_RULES,
   ROB_STATE_SECRET_ENV_NAMES: () => ROB_STATE_SECRET_ENV_NAMES,
   ROB_UGC_KIT_MARKDOWN: () => ROB_UGC_KIT_MARKDOWN,
   ROB_UGC_TOPICS: () => ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY: () => ROB_VERIFY_POLICY,
+  ROB_YOUTUBE_CHANNEL_LINE: () => ROB_YOUTUBE_CHANNEL_LINE,
+  ROB_YOUTUBE_TAGS: () => ROB_YOUTUBE_TAGS,
   SAM_COMPANY_MAX_PAGES: () => SAM_COMPANY_MAX_PAGES,
   SAM_FEDERAL_NAICS: () => SAM_FEDERAL_NAICS,
   SAM_KEY_ENVS: () => SAM_KEY_ENVS,
@@ -179,6 +185,7 @@ __export(src_exports, {
   isRobNativeNetwork: () => isRobNativeNetwork,
   isRobProgramId: () => isRobProgramId,
   isRobReferralChannel: () => isRobReferralChannel,
+  isRobSignatureLine: () => isRobSignatureLine,
   isRobUgcAsset: () => isRobUgcAsset,
   isRobUgcInviteUrl: () => isRobUgcInviteUrl,
   isSuppressed: () => isSuppressed,
@@ -271,6 +278,7 @@ __export(src_exports, {
   robImageSpec: () => robImageSpec,
   robLateBy: () => robLateBy,
   robLinkedInScopes: () => robLinkedInScopes,
+  robLongYoutubeCopy: () => robLongYoutubeCopy,
   robMediaLabel: () => robMediaLabel,
   robMediaName: () => robMediaName,
   robMediaNameFromUrl: () => robMediaNameFromUrl,
@@ -324,6 +332,7 @@ __export(src_exports, {
   weeklyCapBlock: () => weeklyCapBlock,
   withPhotoCredit: () => withPhotoCredit,
   withReferralDisclosure: () => withReferralDisclosure,
+  withRobSignature: () => withRobSignature,
   wrappedPage: () => wrappedPage,
   writeContact: () => writeContact
 });
@@ -1213,9 +1222,9 @@ var PAYOUT_TIER_LABEL = {
   "25_100": "Tier D"
 };
 function mergeSourceTags(existing, incoming) {
-  const norm = (s) => s.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const norm2 = (s) => s.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
   const out = [];
-  for (const t of [...norm(existing), ...norm(incoming)]) if (!out.includes(t)) out.push(t);
+  for (const t of [...norm2(existing), ...norm2(incoming)]) if (!out.includes(t)) out.push(t);
   return out.join(",");
 }
 function resolveSourceTag(current, incoming) {
@@ -3756,6 +3765,7 @@ function rcgVoiceGate(text) {
 }
 
 // src/rob-fill.ts
+var RCG_PACKAGE_VERSION = "0.4.1";
 var ROB_FILL_MAX_WEEKS = 4;
 var ROB_FILL_DEFAULT_WEEKS = 2;
 var ROB_FILL_DEFAULT_UGC_PERCENT = 50;
@@ -3858,7 +3868,7 @@ function assignFillSources(count, mode, ugcPercent = ROB_FILL_DEFAULT_UGC_PERCEN
   }
   return out;
 }
-var ABOUT_ROB = "I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.";
+var ROB_ABOUT_LINE = "I spent more than 10 years at GoDaddy and Media Temple, including as VP of Customer Support. I now run HSKRG and Business Rocket, and I also do AI training work myself, a few hours a day.";
 var ROB_REFERRAL_TOPICS = [
   {
     key: "video-data",
@@ -3952,16 +3962,31 @@ function mediaSpec(network, format) {
   return parts.filter(Boolean).join(", ");
 }
 var FEED = /* @__PURE__ */ new Set(["linkedin", "facebook", "instagram"]);
+var ROB_BRAND_NAME = "Rob Gregory";
+var ROB_SIGNATURE_LINE = ROB_BRAND_NAME;
+function isRobSignatureLine(line) {
+  return String(line || "").trim() === ROB_SIGNATURE_LINE;
+}
+function withRobSignature(caption) {
+  if ((0, import_social7.brandNameCount)({ caption }, [ROB_BRAND_NAME])) return caption;
+  const blocks = caption.split("\n\n");
+  const tail = blocks.findIndex((b) => /^\s*#/.test(b) || /referral partner|may earn/i.test(b));
+  if (tail < 0) return `${caption.trimEnd()}
+
+${ROB_SIGNATURE_LINE}`;
+  return [...blocks.slice(0, tail), ROB_SIGNATURE_LINE, ...blocks.slice(tail)].join("\n\n");
+}
 function robFillCaption(opts) {
   const { source, network, topic, kit, link } = opts;
-  const hook = kit.hooks[topic.hook % kit.hooks.length];
-  const cta = kit.ctas[(topic.cta ?? opts.ctaIndex) % kit.ctas.length];
+  const hook = kit.hooks[(topic.hook + (opts.variant?.hook ?? 0)) % kit.hooks.length];
+  const cta = kit.ctas[((topic.cta ?? opts.ctaIndex) + (opts.variant?.cta ?? 0)) % kit.ctas.length];
   const feed = FEED.has(network);
   const disclosure = link ? source === "ugc" && !feed ? kit.disclosureShort : kit.disclosure : "";
   const lines = [];
   if (network === "youtube") lines.push(topic.title);
   lines.push(hook, topic.body);
-  if (feed && source === "referral") lines.push(ABOUT_ROB);
+  if (feed && source === "referral") lines.push(ROB_ABOUT_LINE);
+  if (!(0, import_social7.brandNameCount)({ caption: lines.join("\n") }, [ROB_BRAND_NAME])) lines.push(ROB_SIGNATURE_LINE);
   if (source === "ugc" && link) lines.push("I do not work for SideShift or Launchpoint, and I cannot influence whether a brand accepts you.");
   lines.push(cta);
   if (link && (!feed || source === "ugc")) lines.push(link);
@@ -3983,6 +4008,14 @@ function robFill(opts) {
     live.map((p) => /^company-post-(\d+)$/.exec(p.sourceRef || "")?.[1]).filter(Boolean).map(Number)
   );
   const liveCaptions = new Set(live.map((p) => (p.caption || "").trim()).filter(Boolean));
+  const queuedOn = /* @__PURE__ */ new Map();
+  const remember = (network, caption) => {
+    const set = queuedOn.get(network) ?? /* @__PURE__ */ new Set();
+    set.add((0, import_social7.normalizeQueuedCaption)(caption));
+    queuedOn.set(network, set);
+  };
+  for (const p of live) if (p.status !== "published" && (p.caption || "").trim()) remember(p.network, p.caption || "");
+  const isQueued = (network, caption) => Boolean(queuedOn.get(network)?.has((0, import_social7.normalizeQueuedCaption)(caption)));
   const turn = /* @__PURE__ */ new Map();
   for (const p of live) {
     const k = `${robPostSource(p)}|${p.network}`;
@@ -4007,13 +4040,31 @@ function robFill(opts) {
     const k = `${source}|${slot.network}`;
     const n = turn.get(k) ?? 0;
     turn.set(k, n + 1);
-    const topic = topics[n % topics.length];
-    const link = topic.asset ? referralLink({ asset: topic.asset, channel: slot.network }) : "";
-    let caption = robFillCaption({ source, network: slot.network, format: slot.format, topic, kit, link, ctaIndex: n });
+    const picked = (() => {
+      const ctaVariants = Math.max(1, kit.ctas.length);
+      const hookVariants = Math.max(1, kit.hooks.length);
+      for (let h = 0; h < hookVariants; h++) {
+        for (let c = 0; c < ctaVariants; c++) {
+          for (let t = 0; t < topics.length; t++) {
+            const topic2 = topics[(n + t) % topics.length];
+            const link2 = topic2.asset ? referralLink({ asset: topic2.asset, channel: slot.network }) : "";
+            const caption2 = robFillCaption({ source, network: slot.network, format: slot.format, topic: topic2, kit, link: link2, ctaIndex: n, variant: { cta: c, hook: h } });
+            if (!isQueued(slot.network, caption2)) return { topic: topic2, link: link2, caption: caption2 };
+          }
+        }
+      }
+      return null;
+    })();
+    if (!picked) {
+      skipped.push({ slot, reason: `Every ${ROB_SOURCE_LABEL[source]} caption the template can write is already queued on ${slot.network}; no duplicate is drafted (PLAT-772). The RCG writer (S7) writes new ones.` });
+      return;
+    }
+    const { topic, link } = picked;
+    let caption = picked.caption;
     let note = "";
     const pack = source === "referral" && slot.network === "linkedin" && topic.companyPost ? opts.companyPosts?.find((c) => c.n === topic.companyPost && !usedCompany.has(c.n) && !liveCaptions.has(c.caption.trim())) : void 0;
-    if (pack && !companyPostProblems(pack).length) {
-      caption = pack.caption;
+    if (pack && !companyPostProblems(pack).length && !isQueued(slot.network, withRobSignature(pack.caption))) {
+      caption = withRobSignature(pack.caption);
       usedCompany.add(pack.n);
       note = ` Long-form caption from company post ${pack.n}. Overlay headline: ${pack.overlay}.`;
     } else if (slot.network === "linkedin") {
@@ -4049,9 +4100,42 @@ function robFill(opts) {
       holdReason: `Fill draft (${ROB_SOURCE_LABEL[source]}, ${kit.file}). Held until approved. Add media before Approve: ${spec}. Title: ${topic.title}. Narration voice ${ROB_REFERRALS_VOICE_NAME}.${note}`,
       capWarning
     });
+    remember(slot.network, caption);
     capPosts.push({ network: slot.network, format: slot.format, status: "held", scheduledAt: slot.scheduledAt, publishedAt: null });
   });
   return { drafts, skipped };
+}
+var ROB_YOUTUBE_CHANNEL_LINE = "On this channel I share what I learn about remote AI training work, paid UGC apps and programs for small businesses. Every referral link I post is labelled, and the terms are on each listing.";
+var ROB_YOUTUBE_TAGS = {
+  referral: ["Rob Gregory", "AI training", "remote work", "freelance work", "small business", "artificial intelligence", "future of work", "expert projects", "data for AI", "work from home"],
+  ugc: ["Rob Gregory", "UGC", "UGC creator", "paid UGC", "creator tips", "side hustle", "content creator", "brand deals", "UGC portfolio", "creator economy"]
+};
+var YT_TAG_TOTAL_MAX = 500;
+var YT_TAGS_MAX = 15;
+var norm = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
+function robLongYoutubeCopy(input) {
+  const blocks = String(input.caption || "").split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const narration = String(input.narration || "").replace(/\s+/g, " ").trim();
+  const spoken = norm(narration);
+  const isTags = (b) => b.split(/\s+/).every((w) => w.startsWith("#"));
+  const [title = "", ...rest] = blocks;
+  const hashtags = rest.filter(isTags);
+  const lines = rest.filter((b) => !isTags(b) && !(spoken && spoken.includes(norm(b))));
+  const have = norm(blocks.join(" "));
+  const about = [ROB_ABOUT_LINE, ROB_YOUTUBE_CHANNEL_LINE].filter((l) => !have.includes(norm(l)));
+  const chapters = narration ? (0, import_social7.youtubeChapterLines)(narration, input.durationSec) : null;
+  const caption = [title, narration, ...lines, ...about, ...chapters?.length ? [chapters.join("\n")] : [], ...hashtags].filter(Boolean).join("\n\n");
+  const fromTags = hashtags.join(" ").split(/\s+/).map((t) => t.replace(/^#/, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim());
+  const tags = [];
+  let total = 0;
+  for (const t of [input.keywords?.primaryKeyword || "", ...input.keywords?.secondaryKeywords || [], ...fromTags, ...ROB_YOUTUBE_TAGS[input.source]]) {
+    const tag = String(t || "").replace(/[<>,]/g, " ").replace(/\s+/g, " ").trim();
+    if (!tag || tag.length > 30 || tags.some((x) => norm(x) === norm(tag))) continue;
+    if (total + tag.length > YT_TAG_TOTAL_MAX || tags.length >= YT_TAGS_MAX) break;
+    tags.push(tag);
+    total += tag.length;
+  }
+  return { caption, tags, words: (0, import_social7.descriptionWords)(caption), chapters: (0, import_social7.hasChapterLines)(caption) };
 }
 var ROB_FILL_MEDIA_TRIES = 3;
 var ROB_VIDEO_FILE = /\.(mp4|mov|webm|m4v)(\?|$)/i;
@@ -4217,7 +4301,7 @@ function robNativePost(row) {
     caption: row.caption,
     linkUrl: network === "linkedin" && linkedInImagePost(row) ? void 0 : row.linkUrl || void 0,
     imageUrls: network === "linkedin" ? row.mediaUrls : [],
-    ...network === "youtube" ? { videoUrl: row.mediaUrls[0], title: first, syntheticMedia: true, thumbnailUrl: row.coverUrl || void 0 } : {}
+    ...network === "youtube" ? { videoUrl: row.mediaUrls[0], title: first, syntheticMedia: true, thumbnailUrl: row.coverUrl || void 0, ...row.youtubeTags?.length ? { tags: [...row.youtubeTags] } : {} } : {}
   };
 }
 async function publishApprovedRobPost(row, deps) {
@@ -4310,10 +4394,13 @@ async function publishApprovedRobPost(row, deps) {
   POOL_WORKSPACE,
   PROSPECT_STATUSES,
   RCG_ACCOUNTS_RETURN,
+  RCG_PACKAGE_VERSION,
   RCG_RETURN_ORIGIN,
   RCG_RETURN_PATHS,
   RCG_VOICE_DIRECTION,
   ROBOTS_AGENT,
+  ROB_ABOUT_LINE,
+  ROB_BRAND_NAME,
   ROB_BUFFER_NETWORKS,
   ROB_BUFFER_NOT_MAPPED,
   ROB_BUFFER_OWNER,
@@ -4359,12 +4446,15 @@ async function publishApprovedRobPost(row, deps) {
   ROB_REFERRAL_FORMATS,
   ROB_REFERRAL_TOPICS,
   ROB_SHORT_MAX_SECONDS,
+  ROB_SIGNATURE_LINE,
   ROB_SOURCE_LABEL,
   ROB_SOURCING_RULES,
   ROB_STATE_SECRET_ENV_NAMES,
   ROB_UGC_KIT_MARKDOWN,
   ROB_UGC_TOPICS,
   ROB_VERIFY_POLICY,
+  ROB_YOUTUBE_CHANNEL_LINE,
+  ROB_YOUTUBE_TAGS,
   SAM_COMPANY_MAX_PAGES,
   SAM_FEDERAL_NAICS,
   SAM_KEY_ENVS,
@@ -4426,6 +4516,7 @@ async function publishApprovedRobPost(row, deps) {
   isRobNativeNetwork,
   isRobProgramId,
   isRobReferralChannel,
+  isRobSignatureLine,
   isRobUgcAsset,
   isRobUgcInviteUrl,
   isSuppressed,
@@ -4518,6 +4609,7 @@ async function publishApprovedRobPost(row, deps) {
   robImageSpec,
   robLateBy,
   robLinkedInScopes,
+  robLongYoutubeCopy,
   robMediaLabel,
   robMediaName,
   robMediaNameFromUrl,
@@ -4571,6 +4663,7 @@ async function publishApprovedRobPost(row, deps) {
   weeklyCapBlock,
   withPhotoCredit,
   withReferralDisclosure,
+  withRobSignature,
   wrappedPage,
   writeContact
 });

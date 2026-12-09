@@ -537,17 +537,13 @@ type SocialStaffApi = {
     publishNow?(id: string, opts?: {
         reason: string;
     }): Promise<PublishNowResult>;
-    /**
-     * PLAT-618: an owner passes a Needs review post with a written reason (audited: who, when, why).
-     * Wire only for owners; the server checks the role again. No dialog: Staff shows a reason field.
-     */
-    overridePreflight?(id: string, reason: string): Promise<void>;
     /** PLAT-618: run preflight again on a post (with the desk's retries). */
     runPreflight?(id: string): Promise<void>;
     /**
      * PLAT-862 "Fix the gaps for me" on the server: the brand route calls socialFixGaps
      * (@hskrg/social/server) with its preflight hooks (writer rewrite, image swap through the image
-     * source mix, video re-render) and returns the changed fields. It must NOT save the post. Without
+     * source mix, video re-render) and returns the changed fields. It must NOT save the post; its one
+     * write is the click's attempts on the stored record's causes (PLAT-876 appendFixGapsCauses). Without
      * it, the desk runs the code repairs (hashtags, emoji, trims, banned-word sentences) in the browser.
      */
     fixGaps?(id: string, input: {
@@ -1915,15 +1911,81 @@ declare function RefitControls(props: {
 /**
  * PLAT-618: the Needs review panel on a Queue card. For each failing check: why it failed, why it
  * can't pass automatically (every retry, what it changed, why it still failed, the blocker) and
- * what it takes to pass. Every attempt is listed. Owners can pass it with a written reason.
+ * what it takes to pass. Every attempt is listed. Rob 12/7 (no overrides): nobody passes it by hand;
+ * after its automatic fixes a system-fix card is filed and the post reruns once the fix ships.
  */
 declare function PreflightReviewPanel(props: {
     post: StaffPost;
     busy?: boolean;
-    /** Wired only for owners (the server checks the role again). */
-    onOverride?: (reason: string) => Promise<void>;
     onRunAgain?: () => Promise<void>;
 }): react_jsx_runtime.JSX.Element | null;
+
+/**
+ * PLAT-876 Stage 2a: why each preflight failure happened, kept on the EXISTING record (social
+ * ai_meta.preflight, RCG verify.publishGate.preflight, a job's record). No new table.
+ *
+ * One cause per check that failed in a run: the desk, brand and workspace, the item, the generator or
+ * fill step that made the item (function + version + template / prompt id when known), the inputs
+ * that mattered (counts and yes/no flags only, never copy or personal data), the check with its
+ * measured value against the limit (from PreflightFailure), and every retry, re-check, Fix the gaps
+ * and final-QA attempt: what changed and whether the check then passed. Attempts are appended across
+ * runs (mergePreflightCauses); an earlier attempt is never overwritten.
+ *
+ * Built by buildPreflightRecord from the attempts it already has, so every engine that writes a
+ * record writes its causes. It never changes a pass/fail decision.
+ */
+
+/** Who made the item. `fn` is the generator or fill step (e.g. draftAiPost, renderSocialVideo, laneReuse). */
+type PreflightGenerator = {
+    fn: string;
+    pkg?: string;
+    version?: string;
+    /** Template, preset or kit id the generator used. */
+    template?: string;
+    /** preflightHash of the system prompt, when the generator reports it. */
+    promptHash?: string;
+    model?: string;
+};
+/** The inputs that mattered: allow-listed counts and flags, never text. */
+type PreflightCauseInputs = Record<string, string | number | boolean | null>;
+/** How an attempt happened: the first check, a ladder retry, a later re-check, Fix the gaps, the final QA loop. */
+type PreflightCauseVia = 'create' | 'retry' | 'recheck' | 'fix-gaps' | 'final-qa';
+type PreflightCauseStep = {
+    via: PreflightCauseVia;
+    /** Attempt or round number within its run (0 = the first check). */
+    n: number;
+    at: string;
+    /** What this attempt changed, in plain words ("Step 2: Rewrite the opening"). */
+    changed: string;
+    /** Did the check pass after it? */
+    passed: boolean;
+    /** Measured value after the attempt (when it still failed). */
+    measured?: string | number | boolean | null;
+    /** Why it still failed or why the attempt could not run (200 characters, secrets stripped). */
+    reason?: string;
+};
+type PreflightCause = {
+    checkId: string;
+    version: number;
+    title: string;
+    desk: string;
+    brand: string;
+    workspace: string;
+    itemId: string;
+    kind: PreflightKind;
+    channel?: string;
+    generator: PreflightGenerator | null;
+    inputs: PreflightCauseInputs;
+    /** The first failure (PreflightFailure measured vs limit). */
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    reason: string;
+    blocker: PreflightBlocker;
+    /** When this check first failed on this item. */
+    at: string;
+    /** Every attempt on this check, oldest first. Appended, never overwritten. */
+    attempts: PreflightCauseStep[];
+};
 
 /**
  * PLAT-618 @hskrg/preflight: the types every Staff preflight shares.
@@ -1934,6 +1996,7 @@ declare function PreflightReviewPanel(props: {
  * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
  * and what it takes to pass.
  */
+
 /**
  * What was produced. P1 covers social (post-text, image, video), P2 blog, P3 writing (email for
  * outbound, newsletter for drips and broadcasts, page for page copy) and the brand kit.
@@ -2064,11 +2127,16 @@ type PreflightRecord = {
      * made before PLAT-927 (those never pass the social publish gate).
      */
     requiredPassed?: string[];
+    /**
+     * PLAT-876: why each check failed (generator, inputs, measured vs limit) and every retry, re-check,
+     * Fix the gaps and final-QA attempt on it. Appended across runs; never used by a gate.
+     */
+    causes?: PreflightCause[];
 };
 
 /** PLAT-618: the post's stored preflight record (ai.preflight), or null. */
 declare function preflightRecordOf(post: Pick<StaffPost, 'ai'>): PreflightRecord | null;
-/** A draft or failed post whose preflight ended needs_review with no owner override yet. */
+/** A draft or failed post whose preflight ended needs_review (Rob 12/7: a stored owner override changes nothing). */
 declare function needsPreflightReview(post: Pick<StaffPost, 'ai' | 'status'>): boolean;
 /**
  * PLAT-642: the Run preflight action on a card outside Needs review. A Failed post always gets it
@@ -2081,8 +2149,6 @@ declare function runPreflightLabel(post: Pick<StaffPost, 'ai' | 'status'>): 'Run
 declare function blockerLabel(b: string): string;
 /** "video: supersample=8" style text for one attempt's directives. */
 declare function directivesText(directives: PreflightRecord['attempts'][number]['directives']): string;
-/** The written reason an override needs (same floor as @hskrg/preflight). */
-declare const OVERRIDE_REASON_MIN = 10;
 
 /** The post (or form values) as the checks read it. */
 declare function toPreflightPost(p: StaffFixGapsPost & {
@@ -2143,4 +2209,4 @@ declare function VoiceCapBar({ cap, approve, onDone, }: {
     onDone?: () => Promise<void> | void;
 }): react_jsx_runtime.JSX.Element | null;
 
-export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type CalendarChip, CalendarChipView, type CalendarFilter, CalendarFilters, type CalendarHeaderRow, type CalendarLane, CalendarMonthHeader, type CalendarMonthPlan, type CalendarOpenChip, type CalendarPostChip, type CalendarRender, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, ImageReviewBadge, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, OVERRIDE_REASON_MIN, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, SocialDraftChecklist, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialPostChecklistPanel, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, SocialWriteRequirementsPanel, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffFixGapsPost, type StaffFixGapsResult, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffImageReviewFlag, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPreflightBrand, type StaffPreflightCatalogEntry, type StaffPublishLogEntry, type StaffUnsplashResult, type StaffVoiceCap, VIDEO_LENGTH_HINT, VoiceCapBar, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, calendarChannelConnected, calendarChips, calendarMonthPlan, calendarOpenSlots, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, filterCalendarChips, fixGapsMessage, fixSocialGaps, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, imageReviewFlagFor, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postHeld, postLane, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postRenderState, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, toPreflightPost, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };
+export { AddCaption, type AdminConnectionEvent, type AdminConnectionRow, AdminConnections, type AdminConnectionsPayload, AdminDesk, type AdminDeskAction, type AdminDeskCount, type AdminDeskDiscrepancy, type AdminDeskEvent, type AdminDeskPayload, BufferConnectionPanel, ByHandPanel, type CadenceOccupyOpts, type CadencePolicy, type CadenceSlot, CadenceSlotPicker, type CalendarChip, CalendarChipView, type CalendarFilter, CalendarFilters, type CalendarHeaderRow, type CalendarLane, CalendarMonthHeader, type CalendarMonthPlan, type CalendarOpenChip, type CalendarPostChip, type CalendarRender, type ChannelCount, EMPTY_VIEW, FORMAT_LABEL, FindImage, type FindImagePick, GalleryNotice, GalleryPicker, Hint, ImageReviewBadge, MARK_POSTED_CHANNELS, MEDIA_MIX_DAYS, MEDIA_SOURCES, MEDIA_SOURCE_LABEL, MediaMixReadout, type MediaMixRow, MediaSourceBadge, PostHistory, PostInspectDrawer, PostVisual, PreflightReviewPanel, PublishNowControl, type PublishNowResult, PublishPreview, QUEUE_VIEWS, type QueueView, RefitControls, SOCIAL_DESK_SUBTITLE, SOCIAL_LONG_FORM_HOUR, SOCIAL_LONG_FORM_MINUTE, SOCIAL_LONG_FORM_WEEKDAYS, SOCIAL_POSTING_HOUR, SOCIAL_POSTING_MINUTE, SOCIAL_POSTING_WEEKDAYS, SOCIAL_SHORT_WEEKDAYS, STAFF_CAPTION_MAX, STAFF_CAPTION_WARNING, STAFF_YOUTUBE_TITLE_MAX, STATUS_STYLE, ScheduledPostRow, type SocialAccountRow, SocialAccounts, type SocialAccountsData, SocialBehindBanner, SocialCalendar, type SocialData, SocialDesk, type SocialDeskProps, type SocialDeskTab, SocialDraftChecklist, type SocialExtraTab, SocialInbox, type SocialInboxData, type SocialInboxThread, SocialLibrary, type SocialLibraryAsset, type SocialLibraryData, SocialNotice, type SocialPendingPick, SocialPostChecklistPanel, SocialQueue, SocialReconnectBanner, SocialStaff, type SocialStaffApi, type SocialState, type SocialTokenHealth, SocialWrite, SocialWriteRequirementsPanel, type StaffAiDraft, type StaffBrandKitSummary, type StaffCadenceMonthRow, type StaffCadenceRow, type StaffCadenceSnapshot, type StaffChannel, StaffConformError, type StaffConformTarget, type StaffConformedImage, type StaffFixGapsPost, type StaffFixGapsResult, type StaffGalleryItem, type StaffGalleryList, type StaffImageCredit, type StaffImageReviewFlag, type StaffLiveLink, type StaffMediaSource, type StaffMediaSpec, type StaffPost, type StaffPostAi, type StaffPostInput, type StaffPostStatus, type StaffPrePublishHold, type StaffPreflightBrand, type StaffPreflightCatalogEntry, type StaffPublishLogEntry, type StaffUnsplashResult, type StaffVoiceCap, VIDEO_LENGTH_HINT, VoiceCapBar, type YoutubeRegenerateField, type YoutubeRegenerateResult, type YoutubeStaffSave, accountErrorIsCurrent, accountExpiryText, accountLastErrorText, accountLastOkText, accountReconnectBy, accountVerifiedText, adminDeskQuery, approveRefusesSlot, behindMessage, blockerLabel, byHandHint, cadencePolicyForFormat, cadenceRowStatus, cadenceSummaryLines, calendarChannelConnected, calendarChips, calendarMonthPlan, calendarOpenSlots, canCropOrPad, canMarkFailedPosted, canRefitStill, captionLikelyMissing, captionWithCredit, channelAbbrev, channelChipClass, connectionExpiryText, connectionStatusText, dayKeyFromLocal, defaultView, describeCadencePolicy, directivesText, displayVideoError, exactForSpec, filterCalendarChips, fixGapsMessage, fixSocialGaps, formatChipTime, formatDateEtShort, formatDateHeading, formatEtShort, formatWhen, galleryListParts, groupPostsByDate, hasCaptionStamp, historyLine, imageReviewFlagFor, inView, isOverdue, isVideoGeneratingBusy, isoWeekday, lateBy, listCadenceSlots, localDayKey, mediaMix, mediaSpecFor, needsPreflightReview, nextCadenceSlot, nextMorningSlot, normalizeCadenceFormat, occupiedCadenceDayKeys, openCadenceSlots, pickCadenceSlot, pickerApproveDrift, pollUntilVideoReady, postCalendarDayKey, postCalendarIso, postDateKey, postHeld, postLane, postLiveLinks, postMatchesMediaKind, postMediaKind, postMediaSource, postNeedsVideoGenerate, postRenderState, postSnippet, postVerifyState, postsNeedingVideoGenerate, prePublishHoldBadge, prePublishHoldOf, preflightRecordOf, publishHistory, publishNowLabel, queueViewsFor, runPreflightLabel, safeLinkOut, showsByHandCard, snapToCadenceSlot, socialDeskTabs, sortForView, sprintSummary, staffTitleCount, startOfLocalDay, suggestedCaption, suggestedCaptionForPost, summarizeByChannel, toLocalInput, toPreflightPost, ui, useSocialStaff, videoReadyStaffMessage, videoRenderOutdated };

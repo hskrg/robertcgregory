@@ -205,7 +205,7 @@ test('PLAT-618 P2: publishing a duplicate topic is a hard fail with measured vs 
   assert.ok((body.failing as Array<{ id: string }>).some((f) => f.id === 'blog.duplicate-topic'))
 })
 
-test('PLAT-618 P2: Run preflight repairs in code (first person, never we/our/us); copy rules go to review; an owner override passes', async () => {
+test('PLAT-618 P2: Run preflight repairs in code (first person, never we/our/us); copy rules go to review; there is no owner override', async () => {
   const db = fakeDb()
   // One internal link short and an unknown /go link: both are code repairs.
   const ready = readyRcgPost()
@@ -240,7 +240,11 @@ test('PLAT-618 P2: Run preflight repairs in code (first person, never we/our/us)
   assert.equal(copy!.whyNotAutomatic.blocker, 'missing-generator-option')
   assert.equal(cards.length, 1)
   assert.match(cards[0].body, /What it takes to pass/)
-  const over = await json(await blogPatch(req('/api/staff/blog', 'PATCH', ROB, { action: 'preflightOverride', id: badId, reason: 'Quoted from a public job ad.' }), env, db.q))
-  assert.match(String(over.note), /^I passed/)
-  assert.equal(cards.at(-1)?.event, 'overridden')
+  // PLAT-876 (Rob 12/7): no overrides. The old preflightOverride action is refused and changes nothing.
+  const overRes = await blogPatch(req('/api/staff/blog', 'PATCH', ROB, { action: 'preflightOverride', id: badId, reason: 'Quoted from a public job ad.' }), env, db.q)
+  assert.equal(overRes.status, 400)
+  assert.equal(String((await json(overRes)).error), 'Unknown action.')
+  assert.ok(!cards.some((c) => c.event === 'overridden'), 'no override card')
+  const after = await json(await blogPatch(req('/api/staff/blog', 'PATCH', ROB, { action: 'runPreflight', id: badId }), env, db.q))
+  assert.equal((after.post as { preflight: { status: string } }).preflight.status, 'needs_review', 'still in review')
 })

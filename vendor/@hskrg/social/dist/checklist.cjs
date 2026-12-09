@@ -281,6 +281,10 @@ function createPreflightRegistry(checks = [], opts = {}) {
   for (const c of checks) registry2.register(c);
   return registry2;
 }
+function readPreflightCauses(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((c) => Boolean(c && typeof c === "object" && typeof c.checkId === "string" && Array.isArray(c.attempts)));
+}
 var K = new Uint32Array([
   1116352408,
   1899447441,
@@ -403,7 +407,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues(__spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -413,7 +417,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), Array.isArray(r.causes) && r.causes.length ? { causes: readPreflightCauses(r.causes) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function imageSizeFromBytes(buf) {
   const u8 = buf;
@@ -706,14 +710,10 @@ function buildPreflightChecklist(input) {
       continue;
     }
     const f = fails.get(e.id);
-    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+    if (fresh && ran.has(e.id)) {
       rows.push(
         f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
       );
-      continue;
-    }
-    if (fresh && f && (record == null ? void 0 : record.override)) {
-      rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       continue;
     }
     const l = (_a2 = input.live) == null ? void 0 : _a2[e.id];
@@ -743,7 +743,6 @@ function buildPreflightChecklist(input) {
       const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
       const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
       if (!fresh) rows.push(__spreadProps(__spreadValues({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
-      else if (f && record.override) rows.push(__spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       else rows.push(f ? __spreadProps(__spreadValues({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps(__spreadValues({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
     }
   }
@@ -797,13 +796,13 @@ function checkFeaturesDelivered(summary) {
   const ordered = s.featuresOrdered || [];
   if (!ordered.length) return afResult(id, true, "blocker", "No add-on features ordered.");
   if (s.manifestPresent === false) return afResult(id, false, "blocker", "Features were ordered but assembly recorded nothing.", { ordered });
-  const missing2 = s.featuresNotApplied || [];
+  const missing3 = s.featuresNotApplied || [];
   return afResult(
     id,
-    missing2.length === 0,
+    missing3.length === 0,
     "blocker",
-    missing2.length ? `Ordered but not applied: ${missing2.join(", ")}.` : `All ${ordered.length} ordered features applied.`,
-    { ordered, applied: s.featuresApplied || [], missing: missing2 }
+    missing3.length ? `Ordered but not applied: ${missing3.join(", ")}.` : `All ${ordered.length} ordered features applied.`,
+    { ordered, applied: s.featuresApplied || [], missing: missing3 }
   );
 }
 function checkCaptionsSafeZone({ captionsOrdered, captionsApplied, placement, nameBarShare = AF_NAME_BAR_BOTTOM_SHARE } = {}) {
@@ -853,6 +852,83 @@ function checkAvSync(d2, toleranceSec = AF_AV_SYNC_TOLERANCE_SEC) {
     ok ? "Audio and video end together." : `Audio and video lengths differ by ${gap.toFixed(2)}s (max ${toleranceSec}s).`,
     { video: d2.v, audio: d2.a, gap, tolerance: toleranceSec }
   );
+}
+var OTHER_BRAND_RUN_MIN = 6;
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
+function otherBrandStems(text) {
+  return (String(text || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[’']s\b/g, "").match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !STOP.has(w)).map((w) => {
+    if (w.length > 5 && w.endsWith("ing")) return w.slice(0, -3);
+    if (w.length > 4 && w.endsWith("ed")) return w.slice(0, -2);
+    if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
+    if (w.length > 3 && w.endsWith("es") && /(ch|sh|x|ss)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+    return w;
+  });
+}
+function otherBrandUnits(text) {
+  return String(text || "").split("\n").flatMap((l) => l.split(new RegExp("(?<=[.!?\u2026])\\s+"))).map((x) => x.trim()).filter(Boolean);
+}
+function escape(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function nameIn(text, name) {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escape(name)}($|[^\\p{L}\\p{N}])`, "iu").test(text);
+}
+function contains(hay, needle) {
+  if (!needle.length || needle.length > hay.length) return false;
+  for (let i = 0; i + needle.length <= hay.length; i++) if (needle.every((w, j) => hay[i + j] === w)) return true;
+  return false;
+}
+function longestRun(a, b) {
+  let best = 0;
+  const prev = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = 0;
+    for (let j = 1; j <= b.length; j++) {
+      const up = prev[j];
+      prev[j] = a[i - 1] === b[j - 1] ? diag + 1 : 0;
+      if (prev[j] > best) best = prev[j];
+      diag = up;
+    }
+  }
+  return best;
+}
+function unitCarriesLine(unit, line) {
+  const l = otherBrandStems(line);
+  if (!l.length) return false;
+  const u = otherBrandStems(unit);
+  if (l.length === 1) return u.length === 1 && u[0] === l[0];
+  if (l.length <= 4) return contains(u, l);
+  return longestRun(u, l) >= Math.min(l.length, OTHER_BRAND_RUN_MIN);
+}
+function findOtherBrandLines(text, others, own = {}) {
+  const units = (Array.isArray(text) ? text : [text]).flatMap((t) => otherBrandUnits(t));
+  const ownNames = new Set((own.names || []).map((n) => String(n || "").trim().toLowerCase()).filter(Boolean));
+  const ownLines = new Set((own.lines || []).map((l) => otherBrandStems(l).join(" ")).filter(Boolean));
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (h) => {
+    const k = `${h.brand}|${h.kind}|${h.term.toLowerCase()}`;
+    if (!seen.has(k)) seen.add(k), hits.push(h);
+  };
+  for (const o of others) {
+    for (const raw of o.names) {
+      const name = String(raw || "").trim();
+      if (name.length < 3 || ownNames.has(name.toLowerCase())) continue;
+      const unit = units.find((u) => nameIn(u, name));
+      if (unit) add({ brand: o.brand, kind: "name", term: name, excerpt: unit.slice(0, 160) });
+    }
+    for (const raw of o.lines) {
+      const line = String(raw || "").trim();
+      const key = otherBrandStems(line).join(" ");
+      if (!key || ownLines.has(key)) continue;
+      const unit = units.find((u) => unitCarriesLine(u, line));
+      if (unit) add({ brand: o.brand, kind: "line", term: line.slice(0, 160), excerpt: unit.slice(0, 160) });
+    }
+  }
+  return hits;
 }
 
 // src/preflight/visual-checks.ts
@@ -1503,6 +1579,9 @@ function chunkWords(text, n) {
   }
   return out;
 }
+var TAG_STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had dont don\u2019t it\u2019s that\u2019s youre you\u2019re lets let\u2019s".split(" ")
+);
 var KNOWN_FILLER_HOOKS = [
   "Rosters and payments stay together for the PTO.",
   "The board can see who joined and who paid.",
@@ -3214,6 +3293,90 @@ function gbpHashtagMessage(tags) {
   return `Google Business Profile posts cannot carry hashtags. Remove ${tags.join(" ")} from the caption.`;
 }
 
+// src/brand-fit.ts
+var FLEET_BRAND_FIT = {
+  pavilion: {
+    label: brandDisplayName("pavilion"),
+    names: brandIdentityNames("pavilion"),
+    terms: [
+      "PTO",
+      "PTOs",
+      "PTA",
+      "PTAs",
+      "booster club",
+      "booster clubs",
+      "class roster",
+      "class rosters",
+      "room parent",
+      "room parents",
+      "school families",
+      "school organization",
+      "school organizations",
+      "parent volunteers",
+      "school year"
+    ]
+  },
+  businessrocket: {
+    label: brandDisplayName("businessrocket"),
+    names: brandIdentityNames("businessrocket"),
+    terms: ["trade contractor", "trade contractors", "home service contractors", "job tracking", "staff dispatch", "dispatch board", "service calls"]
+  },
+  auraflux: {
+    label: brandDisplayName("auraflux"),
+    names: brandIdentityNames("auraflux"),
+    terms: ["streamer", "streamers", "live viewers", "Twitch", "Kick streamers", "stream clips", "your stream", "livestream peaks"]
+  }
+};
+function fleetBrandKeyOf(id) {
+  const k = String(id || "").trim().toLowerCase();
+  if (!k) return null;
+  if (k === "br" || k === "businessrocket" || k === "business-rocket") return "businessrocket";
+  if (k === "pavilion" || k === "onpavilion") return "pavilion";
+  if (k === "auraflux" || k === "af") return "auraflux";
+  return null;
+}
+function escape2(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function termRe(term) {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])(${escape2(term).replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}])`, "iu");
+}
+function excerptAround(text, index, len) {
+  const start = Math.max(0, index - 30);
+  const end = Math.min(text.length, index + len + 30);
+  return `${start > 0 ? "..." : ""}${text.slice(start, end).replace(/\s+/g, " ").trim()}${end < text.length ? "..." : ""}`;
+}
+function findOffBrandTerms(text, rules) {
+  const key = String(rules.brandKey || "").trim().toLowerCase();
+  const own = FLEET_BRAND_FIT[key];
+  if (!own) return [];
+  const hay = String(text || "");
+  if (!hay.trim()) return [];
+  const allowed = new Set([...own.names, ...own.terms, ...rules.ownTerms || []].map((t) => t.toLowerCase()));
+  const others = [
+    ...Object.entries(FLEET_BRAND_FIT).filter(([k]) => k !== key).map(([, b]) => ({ brand: b.label, terms: [...b.names, ...b.terms] })),
+    ...rules.otherBrands || []
+  ];
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const other of others) {
+    for (const term of other.terms) {
+      const t = String(term || "").trim();
+      if (!t || allowed.has(t.toLowerCase()) || seen.has(t.toLowerCase())) continue;
+      const m = termRe(t).exec(hay);
+      if (!m) continue;
+      seen.add(t.toLowerCase());
+      hits.push({ brand: other.brand, term: t, excerpt: excerptAround(hay, m.index + m[1].length, m[2].length) });
+    }
+  }
+  return hits;
+}
+function dropOffBrandSentences(text, rules) {
+  return String(text || "").split("\n").map(
+    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findOffBrandTerms(s, rules).length).join(" ")
+  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
+}
+
 // src/ai/capabilities.ts
 var BUSINESSROCKET = [
   {
@@ -3236,28 +3399,6 @@ var BUSINESSROCKET = [
     offerPath: "/contact",
     visualHint: "Over-the-shoulder of a contractor at a desk, monitor angled away so only the dark bezel edge shows, paperwork in focus, natural office light",
     surface: "Member / client portal"
-  },
-  {
-    id: "br-managed-seo",
-    brand: "businessrocket",
-    title: "Managed SEO desk",
-    problem: "Search problems stay buried until rankings slip for weeks.",
-    solution: "We run SEO from Staff with Search Console health and Approve site-fix tickets.",
-    offerPath: "/contact",
-    visualHint: "Marketing desk with a printed chart printout and open notebook, closed laptop to the side, no screen facing the camera",
-    surface: "Brand Staff SEO",
-    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-seo.png"
-  },
-  {
-    id: "br-managed-social",
-    brand: "businessrocket",
-    title: "Managed social queue",
-    problem: "Posts go live without review or sit as empty cadence slots.",
-    solution: "Staff Social Fill drafts from the brand kit, then Approve before anything publishes.",
-    offerPath: "/contact",
-    visualHint: "Phone face-down and closed laptop on a clean desk with a notebook, brand-colored sticky notes without text, soft daylight",
-    surface: "Brand Staff Social",
-    proofImageUrl: "https://www.onpavilion.com/gallery/demo/br/demo-br-staff-social.png"
   }
 ];
 var PAVILION2 = [
@@ -3394,22 +3535,6 @@ function capabilitiesForBrandKey(brandKey) {
   const brand = capabilityBrandForWorkspace(String(brandKey || ""));
   return brand ? capabilitiesForBrand(brand) : [];
 }
-function bestViewerLine(lines, ref) {
-  const words = (t) => new Set((t.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []).map((w) => w.replace(/s$/, "")));
-  const want = words(ref);
-  let best = "";
-  let score = -1;
-  for (const raw of lines || []) {
-    const line = String(raw || "").trim();
-    if (!line) continue;
-    const n = [...words(line)].filter((w) => want.has(w)).length;
-    if (n > score) {
-      best = line;
-      score = n;
-    }
-  }
-  return best;
-}
 function capabilityBrandForWorkspace(workspaceId) {
   const id = workspaceId.trim().toLowerCase();
   if (id === "br" || id === "businessrocket") return "businessrocket";
@@ -3422,7 +3547,76 @@ function capabilityBrandForWorkspace(workspaceId) {
 var SHORT_SCRIPT_WORDS = { min: 70, max: 110 };
 var SHORT_TARGET_SECONDS = { min: 30, max: 45 };
 var SHORT_MIN_SECONDS = 25;
-var SHORT_MAX_WORDS_PER_SECOND = 2.8;
+var PACE_FORMAT_BANDS = {
+  /** Shorts, Reels, TikTok. */
+  short: { min: 2.5, max: 3 },
+  /** YouTube long-form, podcast. */
+  long: { min: 2.2, max: 2.6 }
+};
+var PACE_CONTENT_BANDS = {
+  /** Entertainment, story, fast hooks. */
+  fast: { min: 2.8, max: 3.2 },
+  /** Tutorial, how-to, product review, UGC demo. */
+  instructional: { min: 2.4, max: 2.7 },
+  /** Deep dive, education, finance / health, personal advice. */
+  considered: { min: 2, max: 2.4 }
+};
+var SOCIAL_CONTENT_TYPES = {
+  entertainment: "fast",
+  story: "fast",
+  "fast-hook": "fast",
+  tutorial: "instructional",
+  "how-to": "instructional",
+  "product-review": "instructional",
+  "ugc-demo": "instructional",
+  "deep-dive": "considered",
+  education: "considered",
+  "finance-health": "considered",
+  "personal-advice": "considered"
+};
+var PACE_HOOK_MAX_WPS = 3;
+var PACE_HOOK_SECONDS = 5;
+function socialContentTypeOf(v) {
+  var _a2;
+  const k = String(v != null ? v : "").trim().toLowerCase().replace(/[\s_/]+/g, "-");
+  if (!k) return null;
+  if (Object.prototype.hasOwnProperty.call(SOCIAL_CONTENT_TYPES, k)) return k;
+  const alias = { howto: "how-to", ugc: "ugc-demo", deepdive: "deep-dive", finance: "finance-health", health: "finance-health", "finance-and-health": "finance-health", advice: "personal-advice", "fast-hooks": "fast-hook", review: "product-review" };
+  return (_a2 = alias[k]) != null ? _a2 : null;
+}
+function voicePaceBand(input) {
+  const type = socialContentTypeOf(input.contentType);
+  if (type) {
+    const group = SOCIAL_CONTENT_TYPES[type];
+    return __spreadProps(__spreadValues({}, PACE_CONTENT_BANDS[group]), { source: `${type} content band` });
+  }
+  return __spreadProps(__spreadValues({}, PACE_FORMAT_BANDS[input.form]), { source: input.form === "short" ? "short-form band (no content type stored on the post)" : "long-form band (no content type stored on the post)" });
+}
+function contentTypeOfMeta(meta) {
+  var _a2;
+  const m = meta || {};
+  const post = m.post && typeof m.post === "object" ? m.post : {};
+  return (_a2 = socialContentTypeOf(post.contentType)) != null ? _a2 : socialContentTypeOf(m.contentType);
+}
+function postPaceBand(input) {
+  var _a2;
+  return voicePaceBand({ form: input.form, contentType: (_a2 = socialContentTypeOf(input.contentType)) != null ? _a2 : contentTypeOfMeta(input.meta) });
+}
+function voicePaceHookMax(band) {
+  return Math.max(PACE_HOOK_MAX_WPS, band.max);
+}
+var LONG_SCRIPT_WORDS = { min: 140, max: 220 };
+var LONG_TARGET_SECONDS = { min: 60, max: 90 };
+function scriptWordTarget(input) {
+  const band = voicePaceBand(input);
+  const targetWps = Math.round((band.min + band.max) / 2 * 100) / 100;
+  const secs = input.form === "short" ? SHORT_TARGET_SECONDS : LONG_TARGET_SECONDS;
+  const hard = input.form === "short" ? SHORT_SCRIPT_WORDS : LONG_SCRIPT_WORDS;
+  const clamp = (n) => Math.max(hard.min, Math.min(hard.max, n));
+  const min = clamp(Math.round(secs.min * targetWps));
+  const max = Math.max(min, clamp(Math.round(secs.max * targetWps)));
+  return { min, max, aim: Math.round((min + max) / 2), targetWps, band };
+}
 var SHORT_MIN_SCENE_SECONDS = 1.5;
 function countScriptWords(text) {
   const t = String(text || "").trim();
@@ -3441,14 +3635,14 @@ function isShortVideo(input) {
   return false;
 }
 var round = (n, d2 = 2) => Math.round(n * 10 ** d2) / 10 ** d2;
-function paceOverLimitText(wps, limit = SHORT_MAX_WORDS_PER_SECOND) {
+function paceOverLimitText(wps, limit = PACE_FORMAT_BANDS.short.max) {
   for (let d2 = 2; d2 <= 4; d2++) {
     const text = wps.toFixed(d2);
     if (Number(text) > limit) return { text, value: Number(text) };
   }
   return { text: `just over ${limit}`, value: Math.ceil(wps * 1e4) / 1e4 };
 }
-function shortPaceVerdict(input) {
+function shortPaceVerdict(input, band = PACE_FORMAT_BANDS.short) {
   const dur = typeof input.durationSec === "number" && Number.isFinite(input.durationSec) && input.durationSec > 0 ? input.durationSec : null;
   const vo = typeof input.voiceoverSec === "number" && Number.isFinite(input.voiceoverSec) && input.voiceoverSec > 0 ? input.voiceoverSec : null;
   const words = typeof input.words === "number" && Number.isFinite(input.words) && input.words > 0 ? input.words : null;
@@ -3461,13 +3655,14 @@ function shortPaceVerdict(input) {
   const spoken = vo != null ? vo : dur;
   if (words != null && spoken != null) {
     const wps = words / spoken;
-    const ok = wps <= SHORT_MAX_WORDS_PER_SECOND;
-    const over = ok ? null : paceOverLimitText(wps);
+    const max = band.max;
+    const ok = wps <= max;
+    const over = ok ? null : paceOverLimitText(wps, max);
     out.pace = {
       ok,
-      measured: over ? over.value : Math.min(round(wps), SHORT_MAX_WORDS_PER_SECOND),
-      limit: SHORT_MAX_WORDS_PER_SECOND,
-      reason: over ? `The voice speaks ${words} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${SHORT_MAX_WORDS_PER_SECOND}.` : "OK"
+      measured: over ? over.value : Math.min(round(wps), max),
+      limit: max,
+      reason: over ? `The voice speaks ${words} words in ${spoken.toFixed(2)}s (${over.text} words a second); the limit is ${max}.` : "OK"
     };
   }
   if (scene != null) {
@@ -3475,6 +3670,36 @@ function shortPaceVerdict(input) {
     out.scene = { ok, measured: round(scene), limit: SHORT_MIN_SCENE_SECONDS, reason: ok ? "OK" : `A scene lasts only ${scene.toFixed(2)}s; every scene stays on screen ${SHORT_MIN_SCENE_SECONDS}s or more.` };
   }
   return out;
+}
+var pos = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+function voicePaceVerdict(input, band) {
+  const limit = `${band.min} to ${band.max} words a second (${band.source})`;
+  const hookW = pos(input.hookWords);
+  const hookS = pos(input.hookSec);
+  const bodyW = pos(input.bodyWords);
+  const bodyS = pos(input.bodySec);
+  const split = Boolean(hookW && hookS && bodyW && bodyS);
+  const words = split ? bodyW : pos(input.words);
+  const secs = split ? bodyS : pos(input.spokenSec);
+  if (!words || !secs) return null;
+  const raw = words / secs;
+  const wps = round(raw, 3);
+  const base = { measured: wps, limit, band, split };
+  if (split) {
+    const hookRaw = hookW / hookS;
+    const hookWps = round(hookRaw, 3);
+    const hookMax = voicePaceHookMax(band);
+    if (hookRaw > hookMax) {
+      return __spreadProps(__spreadValues({}, base), { ok: false, miss: "fast", part: "hook", reason: `The hook speaks ${hookW} words in ${hookS.toFixed(2)}s (${hookWps} words a second); a hook may run up to ${hookMax}.` });
+    }
+  }
+  const what = split ? "The body" : "The voice";
+  if (raw > band.max) return __spreadProps(__spreadValues({}, base), { ok: false, miss: "fast", part: "body", reason: `${what} speaks ${words} words in ${secs.toFixed(2)}s (${wps} words a second); the band is ${limit}: too fast.` });
+  if (raw < band.min && !input.spoken && !split) {
+    return __spreadProps(__spreadValues({}, base), { ok: false, miss: "slow", part: "body", unmeasured: true, reason: `The voiceover runs ${words} words in ${secs.toFixed(2)}s of audio (${wps} words a second, pauses included), under the ${band.min} floor; the spoken rate (pauses over 0.6 s excluded) was not measured, so too slow cannot be told from long pauses.` });
+  }
+  if (raw < band.min) return __spreadProps(__spreadValues({}, base), { ok: false, miss: "slow", part: "body", reason: `${what} speaks ${words} words in ${secs.toFixed(2)}s (${wps} words a second); the band is ${limit}: too slow.` });
+  return __spreadProps(__spreadValues({}, base), { ok: true, miss: null, part: null, reason: "OK" });
 }
 function voiceoverScriptOf(aiMeta) {
   var _a2, _b;
@@ -3815,6 +4040,77 @@ var imageMatchesCaptionCheck = {
     { label: "Make a new image for the caption", directives: [{ kind: "image", set: { source: "generate" } }], blocker: "missing-generator-option" }
   ]
 };
+function lookOrSkip(input, what) {
+  if (!isImagePost(input.post)) return { r: pass3("Not an image post.") };
+  if (input.stage === "draft") return { r: na("Images are checked at Approve.") };
+  const v = visionFor(input);
+  if (v) return { v };
+  return { r: na(`No look at the image (${what}): image.matches-caption reports it and the Gemini final QA judges it.`) };
+}
+var screenshotInFrameCheck = {
+  id: "image.screenshot-in-frame",
+  version: 1,
+  title: "Screenshots are readable and fully in frame",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    const look = lookOrSkip(input, "screenshot framing");
+    if ("r" in look) return look.r;
+    const v = look.v;
+    if (v.screenshotReadable === void 0 && v.screenshotInFrame === void 0) return na("This look does not report screenshot framing; the Gemini final QA judges it.");
+    const bad = [v.screenshotReadable === false ? "unreadable at feed size" : "", v.screenshotInFrame === false ? "cropped or cut off at the edge" : ""].filter(Boolean);
+    if (!bad.length) return pass3();
+    return { pass: false, measured: bad.join(", "), limit: "readable and fully in frame", reason: `The screenshot is ${bad.join(" and ")}.`, blocker: "source-material" };
+  },
+  howToPass: "A screenshot (of the app, or of the brand's own demo or example site) shows the whole page or card inside the frame, with text a phone reader can read.",
+  manualFix: "Capture the demo site again at phone width (or crop to one whole card), refit it onto the channel canvas without cropping, then preflight again.",
+  ladder: [
+    { label: "Refit the screenshot onto the canvas (framed, not cropped)", directives: [{ kind: "image", set: { refit: "canvas" } }], blocker: "source-material" },
+    { label: "Pick another gallery screenshot (a closer, whole capture)", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "cover-cropped" } }], blocker: "missing-asset" },
+    { label: "Make a new image with large text", directives: [{ kind: "image", set: { source: "generate", exactSize: true, addCaption: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var imageNoBannedNamesCheck = {
+  id: "image.no-banned-names",
+  version: 1,
+  title: "No banned names in the image",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    const look = lookOrSkip(input, "banned names");
+    if ("r" in look) return look.r;
+    const names = look.v.bannedNames;
+    if (names === void 0) return na("This look does not report banned names; the Gemini final QA judges them (qa.no-wrong-branding).");
+    if (!names.length) return pass3();
+    return { pass: false, measured: names.join(", "), limit: "no banned names", reason: `The image shows ${names.join(", ")}, which must never appear on a post.`, blocker: "source-material" };
+  },
+  howToPass: "No banned name (other schools, customers, demo or bank names, other fleet brands) is visible anywhere in the image, including inside a demo-site screenshot.",
+  manualFix: "Pick or capture an image that does not show the banned name (a different page of the demo site), then preflight again.",
+  ladder: [
+    { label: "Pick another gallery image (no banned names)", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "banned-captures" } }], blocker: "missing-asset" },
+    { label: "Make a new image for the caption", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" },
+    { label: "Make a new image again", directives: [{ kind: "image", set: { source: "generate", exactSize: true, addCaption: true } }], blocker: "missing-generator-option" }
+  ]
+};
+var imageNoPeopleCheck = {
+  id: "image.no-people",
+  version: 1,
+  title: "No images of people",
+  appliesTo: { kinds: ["image"] },
+  run(input) {
+    var _a2, _b;
+    const look = lookOrSkip(input, "people");
+    if ("r" in look) return look.r;
+    if (look.v.showsPerson === void 0) return na("This look does not report people; the Gemini final QA judges it (qa.no-people).");
+    if (!look.v.showsPerson) return pass3();
+    return { pass: false, measured: "person visible", limit: "no people", reason: `The image shows a person${((_b = (_a2 = input.brand) == null ? void 0 : _a2.allowedPeople) == null ? void 0 : _b.length) ? ` other than ${input.brand.allowedPeople.join(", ")}` : ""}; posts never show images of people (stock and Unsplash included).`, blocker: "source-material" };
+  },
+  howToPass: "The image shows no person (no stock or Unsplash photo of people): use a screenshot of the product or its demo site, or a brand graphic.",
+  manualFix: "Replace the image with a product or demo-site screenshot, or a brand graphic, then preflight again.",
+  ladder: [
+    { label: "Pick a gallery image with no people", directives: [{ kind: "image", set: { source: "gallery", exactSize: true, avoid: "people" } }], blocker: "missing-asset" },
+    { label: "Make a new image with no people", directives: [{ kind: "image", set: { source: "generate", exactSize: true } }], blocker: "missing-generator-option" },
+    { label: "Make a new image again (brand graphic)", directives: [{ kind: "image", set: { source: "generate", exactSize: true, addCaption: true } }], blocker: "missing-generator-option" }
+  ]
+};
 var notApplicable = (reason) => ({ pass: true, notApplicable: true, reason });
 function writerHookOf(post) {
   const meta = post.aiMeta || {};
@@ -3852,11 +4148,11 @@ var cannedHookCheck = {
     };
   },
   howToPass: 'The first line of the caption (the YouTube description on YouTube) is the hook written for this post, not one of the known filler lines ("The next Short starts from a brief, not a blank page.", "Here is the walkthrough.").',
-  manualFix: "Replace the opening line with the post's own hook: name the viewer's problem or what they get, in their words.",
+  manualFix: "No manual step (Rob 12/7): the writer's stored hook goes back in, then the writer writes a new hook in customer words; after that a system-fix card is filed for the writer and the post reruns once the fix ships.",
   ladder: [
     { label: "Put the writer's stored hook back as the opening", directives: [{ kind: "text", set: { restoreWriterHook: true } }], blocker: "source-material" },
     { label: "Ask the writer for a new hook in customer words", directives: [{ kind: "text", set: { rewrite: "customer-hook" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for Staff to write the opening", directives: [{ kind: "post", set: { hold: "customer-copy" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var ABOUT_THE_POST = /^(here is|here's|here’s|this video|this short|the next short|in this video|in this short|welcome to)\b/i;
@@ -3911,15 +4207,15 @@ var openingSubstanceCheck = {
     };
   },
   howToPass: `The first sentence has 5 or more words, talks about the viewer's problem or benefit (not "Here is", "This video", "The next Short", "In this video", "Welcome to"), and shares at least one word with the title or the first two voiceover sentences.`,
-  manualFix: "Rewrite the first sentence so it names the topic of the title / voiceover in the viewer's words.",
+  manualFix: "No manual step (Rob 12/7): the writer's stored hook goes back in, then the writer writes an opening on the topic; after that a system-fix card is filed for the writer and the post reruns once the fix ships.",
   ladder: [
     { label: "Put the writer's stored hook back as the opening", directives: [{ kind: "text", set: { restoreWriterHook: true } }], blocker: "source-material" },
     { label: "Ask the writer for an opening on the topic, in customer words", directives: [{ kind: "text", set: { rewrite: "customer-opening" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for Staff to write the opening", directives: [{ kind: "post", set: { hold: "customer-copy" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var CATALOG_COPY_MIN_WORDS = 8;
-function longestRun(a, b) {
+function longestRun2(a, b) {
   let best = 0;
   const prev = new Array(b.length + 1).fill(0);
   for (let i = 1; i <= a.length; i++) {
@@ -3950,7 +4246,7 @@ function findCatalogCopy(text, capabilities, kit = { problems: [], benefits: [] 
       let hit = null;
       for (const field of ["problem", "solution"]) {
         const line = cap[field];
-        const run = longestRun(raw, copyStems(line, { keepStopwords: true }));
+        const run = longestRun2(raw, copyStems(line, { keepStopwords: true }));
         const internal = [...new Set(copyStems(line))].filter((w) => !viewer.has(w) && content.has(w)).length;
         const words = Math.max(run, internal);
         if (words >= CATALOG_COPY_MIN_WORDS && (!hit || words > hit.words)) hit = { sentence, capabilityId: cap.id, field, words };
@@ -3964,26 +4260,49 @@ function findCatalogCopy(text, capabilities, kit = { problems: [], benefits: [] 
   return hits;
 }
 function postBrandCapabilities(input) {
-  var _a2;
-  return capabilitiesForBrandKey(((_a2 = input.brand) == null ? void 0 : _a2.brandKey) || input.post.workspaceId);
+  var _a2, _b, _c;
+  const notSold = new Set(((_a2 = input.brand) == null ? void 0 : _a2.notSoldCapabilities) || []);
+  const shared = capabilitiesForBrandKey(((_b = input.brand) == null ? void 0 : _b.brandKey) || input.post.workspaceId);
+  const own = (((_c = input.brand) == null ? void 0 : _c.brandCapabilities) || []).filter((c) => c && c.id && !shared.some((s) => s.id === c.id));
+  return [...shared, ...own].filter((c) => !notSold.has(c.id));
 }
+function rankedViewerLines(lines, ref) {
+  const words = (t) => new Set((t.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []).map((w) => w.replace(/s$/, "")));
+  const want = words(ref);
+  return lines.map((raw, i) => ({ line: String(raw || "").trim(), i })).filter((x) => x.line).map((x) => __spreadProps(__spreadValues({}, x), { n: [...words(x.line)].filter((w) => want.has(w)).length })).sort((a, b) => b.n - a.n || a.i - b.i).map((x) => x.line);
+}
+function viewerLineAsSentence(line, end = ".") {
+  const t = String(line || "").replace(/\s+/g, " ").trim().replace(/^to\s+/i, "").replace(/[.!?…]+$/, "").trim();
+  if (!t) return "";
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/^[.!?]$/.test(end) ? end : "."}`;
+}
+var sentenceKey = (t) => copyStems(t, { keepStopwords: true }).join(" ");
 function rewriteCatalogCopy(text, capabilities, kit) {
   let out = String(text || "");
   let replaced = 0;
-  const missing2 = [];
+  let dropped = 0;
+  const missing3 = [];
   for (const hit of findCatalogCopy(out, capabilities, kit)) {
     const cap = capabilities.find((c) => c.id === hit.capabilityId);
-    const line = cap ? bestViewerLine(hit.field === "problem" ? kit.problems : kit.benefits, cap[hit.field]) : "";
-    if (!line) {
-      missing2.push(`the brand kit has no ${hit.field === "problem" ? "viewerProblems (icp.pains)" : "viewerBenefits (icp.desires)"}`);
+    const pool = hit.field === "problem" ? kit.problems : kit.benefits;
+    if (!cap || !pool.some((l) => String(l || "").trim())) {
+      missing3.push(`the brand kit has no ${hit.field === "problem" ? "viewerProblems (icp.pains)" : "viewerBenefits (icp.desires)"}`);
       continue;
     }
     const at = out.indexOf(hit.sentence);
     if (at < 0) continue;
-    out = out.slice(0, at) + line + out.slice(at + hit.sentence.length);
+    const present = new Set(copySentences(out.slice(0, at) + out.slice(at + hit.sentence.length)).map(sentenceKey));
+    const end = (hit.sentence.match(/[.!?]$/) || ["."])[0];
+    const line = rankedViewerLines(pool, cap[hit.field]).map((l) => viewerLineAsSentence(l, end)).find((l) => l && !present.has(sentenceKey(l)));
+    if (line) {
+      out = out.slice(0, at) + line + out.slice(at + hit.sentence.length);
+    } else {
+      out = (out.slice(0, at) + out.slice(at + hit.sentence.length)).replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/^[ \t]+/gm, "");
+      dropped += 1;
+    }
     replaced += 1;
   }
-  return { text: out, replaced, missing: missing2 };
+  return { text: out, replaced, missing: missing3, dropped };
 }
 var catalogCopyCheck = {
   id: "text.catalog-copy",
@@ -4008,11 +4327,11 @@ var catalogCopyCheck = {
     };
   },
   howToPass: `No sentence repeats ${CATALOG_COPY_MIN_WORDS} or more words of a capability's internal problem or solution line; the copy says what the viewer gets in their own words.`,
-  manualFix: "Rewrite the sentence in the viewer's words (the capability's viewer problem / benefit), with no internal names such as job spec, plan tier or declared portals.",
+  manualFix: "No manual step (Rob 12/7): the copied sentences are replaced with the capability's viewer lines, then the writer rewrites in customer words; after that a system-fix card is filed for the writer or the catalog and the post reruns once the fix ships.",
   ladder: [
     { label: "Replace the copied sentences with the capability's viewer lines", directives: [{ kind: "text", set: { viewerCopy: true } }], blocker: "source-material" },
     { label: "Ask the writer to rewrite in customer words", directives: [{ kind: "text", set: { rewrite: "customer-language" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for Staff to rewrite it", directives: [{ kind: "post", set: { hold: "customer-copy" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 function withWriterHook(post) {
@@ -4026,6 +4345,15 @@ function withWriterHook(post) {
     i++;
   }
   let rest = lines.slice(i);
+  if (dropped) {
+    const first = rest.findIndex((l) => l.trim());
+    const sentence = first >= 0 ? copySentences(rest[first])[0] || "" : "";
+    if (sentence && sentenceKey(sentence) === sentenceKey(hook)) {
+      const at = rest[first].indexOf(sentence);
+      const left = at >= 0 ? rest[first].slice(at + sentence.length).replace(/^\s+/, "") : "";
+      rest = [...rest.slice(0, first), ...left ? [left] : [], ...rest.slice(first + 1)];
+    }
+  }
   if (!dropped) {
     const first = rest.findIndex((l) => l.trim());
     if (first < 0) return null;
@@ -4038,6 +4366,118 @@ function withWriterHook(post) {
   }
   return [hook, ...rest].join("\n").trim();
 }
+var SENTENCE_STARTERS = ["No", "The", "This", "It", "You", "We", "Your", "Our", "They", "These", "That", "Now", "And", "But", "So", "Then"];
+var ABBREVIATION = /^(?:e\.g|i\.e|vs|etc|a\.m|p\.m|approx|incl|mr|mrs|ms|dr|st|no)$/i;
+function brokenCopyProblems(text) {
+  const problems = [];
+  const sentences = copySentences(text);
+  for (let i = 1; i < sentences.length; i++) {
+    const k = sentenceKey(sentences[i]);
+    if (k.split(" ").length >= 2 && k === sentenceKey(sentences[i - 1])) problems.push(`repeated sentence "${sentences[i].slice(0, 60)}"`);
+  }
+  for (const line of proseLines(stripUrls(text))) {
+    for (const m of line.matchAll(/(\S+)[.!?]\s+([a-z][\w'’-]*)/g)) {
+      const prev = m[1];
+      const next = m[2];
+      if (prev.endsWith(".") || ABBREVIATION.test(prev) || /[.@]/.test(prev) || /[A-Z]/.test(next.slice(1))) continue;
+      problems.push(`lower-case "${next}" after a sentence end ("${m[0].slice(0, 60)}")`);
+    }
+    const lost = line.match(new RegExp(`\\b[a-z]{2,}\\s+(?:${SENTENCE_STARTERS.join("|")})\\s+[a-z]`));
+    if (lost) problems.push(`missing sentence break ("${lost[0].slice(0, 60)}")`);
+  }
+  return problems;
+}
+var brokenCopyCheck = {
+  id: "text.broken-copy",
+  version: 1,
+  title: "No broken sentences (repeats, lower-case starts, lost periods)",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const problems = brokenCopyProblems([input.post.caption, input.post.title].filter(Boolean).join("\n"));
+    if (!problems.length) return pass3();
+    return {
+      pass: false,
+      measured: `${problems.length} problem${problems.length === 1 ? "" : "s"}`,
+      limit: "none",
+      reason: `The copy is broken: ${problems.join("; ")}.`,
+      blocker: "source-material"
+    };
+  },
+  howToPass: "No sentence is repeated back to back, every sentence after a period starts with a capital letter, and no sentence runs into the next without a period.",
+  manualFix: "No manual step (Rob 12/7): the writer rewrites it; after the automatic fixes a system-fix card is filed for the splice or the writer, and the post reruns once the fix ships.",
+  ladder: [
+    { label: "Ask the writer to rewrite in customer words", directives: [{ kind: "text", set: { rewrite: "customer-language" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "missing-generator-option" },
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
+  ]
+};
+function openingIsQuestion(post) {
+  const sentence = openingSentence(post);
+  return { sentence, question: /\?["'”’)]*$/.test(sentence.trim()) };
+}
+var openingQuestionCheck = {
+  id: "text.opening-question",
+  version: 1,
+  title: "The opening says what the reader gets (not a question)",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    if (!captionOpeningLine(input.post)) return na("No caption to check.");
+    const r = openingIsQuestion(input.post);
+    if (!r.question) return pass3();
+    return {
+      pass: false,
+      measured: 'opening sentence ends in "?"',
+      limit: "a statement of what the reader gets",
+      reason: `The caption opens with a question ("${r.sentence.slice(0, 100)}"); a first-time viewer cannot tell what the post offers (the Gemini rubric fails it as qa.opening-offer).`,
+      blocker: "source-material"
+    };
+  },
+  howToPass: "The first sentence of the caption is a statement of what the reader gets. A pain question may follow on the second line.",
+  manualFix: 'No manual step (Rob 12/7): the writer reopens with what the reader gets ("Keep membership rosters and dues in one place."); after the automatic fixes a system-fix card is filed for the writer, and the post reruns once the fix ships.',
+  ladder: [
+    { label: "Rewrite the opening as a plain statement of the offer", directives: [{ kind: "text", set: { rewrite: "opening-plain" } }], blocker: "missing-generator-option" },
+    { label: "Ask the writer for an opening on the topic, in customer words", directives: [{ kind: "text", set: { rewrite: "customer-opening" } }], blocker: "missing-generator-option" },
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
+  ]
+};
+function otherBrandProfilesFor(input) {
+  var _a2, _b;
+  const own = fleetBrandKeyOf(((_a2 = input.brand) == null ? void 0 : _a2.brandKey) || "");
+  const fleet = own ? Object.keys(FLEET_BRAND_FIT).filter((k) => k !== own).map((k) => ({ brand: k, names: FLEET_BRAND_FIT[k].names, lines: capabilitiesForBrand(k).flatMap((c) => [c.problem, c.solution]) })) : [];
+  const registry2 = (((_b = input.brand) == null ? void 0 : _b.brandOtherBrands) || []).filter((o) => {
+    var _a3;
+    return (_a3 = o.lines) == null ? void 0 : _a3.length;
+  }).map((o) => ({ brand: o.brand, names: [], lines: [...o.lines || []] }));
+  return [...fleet, ...registry2];
+}
+var otherBrandLineCheck = {
+  id: "text.other-brand-line",
+  version: 1,
+  title: "No other brand's lines or names in the copy",
+  appliesTo: { kinds: ALL2 },
+  run(input) {
+    const others = otherBrandProfilesFor(input);
+    if (!others.length) return na("No other brands to compare with (not a fleet brand and no registry lines from the desk).");
+    const b = input.brand;
+    const ownLines = [...(b == null ? void 0 : b.topics) || [], ...(b == null ? void 0 : b.viewerLines) || [], ...(b == null ? void 0 : b.viewerProblems) || [], ...(b == null ? void 0 : b.viewerBenefits) || [], ...postBrandCapabilities(input).flatMap((c) => [c.problem, c.solution])];
+    const hits = findOtherBrandLines(readerText(input.post), others, { names: [...(b == null ? void 0 : b.brandNames) || [], ...(b == null ? void 0 : b.brandOwnTerms) || []], lines: ownLines });
+    if (!hits.length) return pass3();
+    return {
+      pass: false,
+      measured: `${hits.length} other-brand ${hits.length === 1 ? "hit" : "hits"} (${[...new Set(hits.map((h) => h.brand))].join(", ")})`,
+      limit: "none",
+      reason: `The copy carries another brand's ${hits.map((h) => `${h.kind} "${h.term.slice(0, 80)}" (${h.brand})`).join("; ")}.`,
+      blocker: "source-material"
+    };
+  },
+  howToPass: "No sentence of the caption or title is another brand's line (its product catalog problem / solution, or its kit pillars, angles and viewer lines from the registry), and no other brand is named.",
+  manualFix: "No manual step (Rob 12/7): the writer rewrites it in this brand's own words; after the automatic fixes a system-fix card is filed for the writer or the brand registry, and the post reruns once the fix ships.",
+  ladder: [
+    { label: "Rewrite without the other brand's lines", directives: [{ kind: "text", set: { rewrite: "brand-fit" } }], blocker: "missing-generator-option" },
+    { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "missing-generator-option" },
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
+  ]
+};
 var CONTENT_PREFLIGHT_CHECKS = [
   hashtagDuplicatesCheck,
   bannedWordsCheck,
@@ -4045,9 +4485,16 @@ var CONTENT_PREFLIGHT_CHECKS = [
   productFactsCheck,
   currentUiCheck,
   imageMatchesCaptionCheck,
+  screenshotInFrameCheck,
+  imageNoBannedNamesCheck,
+  imageNoPeopleCheck,
   cannedHookCheck,
   openingSubstanceCheck,
-  catalogCopyCheck
+  catalogCopyCheck,
+  // PLAT-876 launch gate (PR-A): measured in code before Gemini ever sees the post.
+  brokenCopyCheck,
+  openingQuestionCheck,
+  otherBrandLineCheck
 ];
 
 // src/feed-reuse.ts
@@ -4259,87 +4706,95 @@ function findBannedPavilionMarketingTerms(text) {
   return hits;
 }
 
-// src/brand-fit.ts
-var FLEET_BRAND_FIT = {
-  pavilion: {
-    label: brandDisplayName("pavilion"),
-    names: brandIdentityNames("pavilion"),
-    terms: [
-      "PTO",
-      "PTOs",
-      "PTA",
-      "PTAs",
-      "booster club",
-      "booster clubs",
-      "class roster",
-      "class rosters",
-      "room parent",
-      "room parents",
-      "school families",
-      "school organization",
-      "school organizations",
-      "parent volunteers",
-      "school year"
-    ]
+// src/video/layout.ts
+var SOCIAL_VIDEO_LAYOUTS = {
+  "9:16": {
+    id: "9:16",
+    // 720p vertical composing keeps FFmpeg + caption stills under Render starter/standard RAM.
+    width: 720,
+    height: 1280,
+    // PLAT-933: delivered at 1080x1920 (AF standard) by one final single-thread scale pass.
+    outputWidth: 1080,
+    outputHeight: 1920,
+    // PLAT-860: Shorts run 30 to 45 s at a natural pace (70 to 110 words). Preflight fails a
+    // Short under 25 s (video.min-duration); the floor here only pads the CTA hold.
+    defaultSeconds: 35,
+    minSeconds: 12,
+    // Hard Shorts/Reels/TikTok cap.
+    maxSeconds: 60,
+    hookShare: 0.2,
+    targetSeconds: { min: 30, max: 45 }
   },
-  businessrocket: {
-    label: brandDisplayName("businessrocket"),
-    names: brandIdentityNames("businessrocket"),
-    terms: ["trade contractor", "trade contractors", "home service contractors", "job tracking", "staff dispatch", "dispatch board", "service calls"]
-  },
-  auraflux: {
-    label: brandDisplayName("auraflux"),
-    names: brandIdentityNames("auraflux"),
-    terms: ["streamer", "streamers", "live viewers", "Twitch", "Kick streamers", "stream clips", "your stream", "livestream peaks"]
+  "16:9": {
+    id: "16:9",
+    // 720p keeps long-form FFmpeg + caption PNGs under Vercel function RAM.
+    width: 1280,
+    height: 720,
+    outputWidth: 1280,
+    outputHeight: 720,
+    defaultSeconds: 60,
+    minSeconds: 60,
+    maxSeconds: 90,
+    hookShare: 0.15,
+    targetSeconds: { min: 60, max: 90 }
   }
 };
-function escape(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var SOCIAL_VIDEO_WIDTH = SOCIAL_VIDEO_LAYOUTS["9:16"].width;
+var SOCIAL_VIDEO_HEIGHT = SOCIAL_VIDEO_LAYOUTS["9:16"].height;
+
+// src/video/render-facts.ts
+var AF_PANEL_MAX_UPSCALE = AF_MAX_UPSCALE_RATIO - 0.01;
+function panelFitWidth(cropW, frameW, outScale = 1) {
+  const out = outScale > 0 ? outScale : 1;
+  const cap = Math.floor(AF_PANEL_MAX_UPSCALE * Math.max(2, cropW) / out / 2) * 2;
+  return Math.max(2, Math.min(frameW, cap));
 }
-function termRe(term) {
-  return new RegExp(`(^|[^\\p{L}\\p{N}])(${escape(term).replace(/\s+/g, "\\s+")})(?=$|[^\\p{L}\\p{N}])`, "iu");
+var SHORT_MIN_CONTENT_SHARE = 0.5;
+function shortLegibilityProblem(f, minTextPx) {
+  if (f.scenes > 0 && f.contentSeconds <= 0) return `every content scene (${f.scenes}) was dropped as unreadable in 9:16; only the title card would be left`;
+  if (f.scenes > 0 && f.contentShare < SHORT_MIN_CONTENT_SHARE) return `only ${f.contentSeconds} s (${Math.round(f.contentShare * 100)}%) of the Short is its own content after ${f.dropped} unreadable scene(s) were dropped; at least ${Math.round(SHORT_MIN_CONTENT_SHARE * 100)}% is needed`;
+  if (f.endCardDrawn === false) return "the end card's CTA text was not drawn (its font could not be loaded), so the Short ends on a card with no call to action";
+  if (f.minTextPx != null && f.minTextPx < minTextPx) return `a kept scene draws its text at ${f.minTextPx}px on the 1080x1920 frame (needs ${minTextPx}px)`;
+  return null;
 }
-function excerptAround(text, index, len) {
-  const start = Math.max(0, index - 30);
-  const end = Math.min(text.length, index + len + 30);
-  return `${start > 0 ? "..." : ""}${text.slice(start, end).replace(/\s+/g, " ").trim()}${end < text.length ? "..." : ""}`;
-}
-function findOffBrandTerms(text, rules) {
-  const key = String(rules.brandKey || "").trim().toLowerCase();
-  const own = FLEET_BRAND_FIT[key];
-  if (!own) return [];
-  const hay = String(text || "");
-  if (!hay.trim()) return [];
-  const allowed = new Set([...own.names, ...own.terms, ...rules.ownTerms || []].map((t) => t.toLowerCase()));
-  const others = [
-    ...Object.entries(FLEET_BRAND_FIT).filter(([k]) => k !== key).map(([, b]) => ({ brand: b.label, terms: [...b.names, ...b.terms] })),
-    ...rules.otherBrands || []
-  ];
-  const hits = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const other of others) {
-    for (const term of other.terms) {
-      const t = String(term || "").trim();
-      if (!t || allowed.has(t.toLowerCase()) || seen.has(t.toLowerCase())) continue;
-      const m = termRe(t).exec(hay);
-      if (!m) continue;
-      seen.add(t.toLowerCase());
-      hits.push({ brand: other.brand, term: t, excerpt: excerptAround(hay, m.index + m[1].length, m[2].length) });
-    }
-  }
-  return hits;
-}
-function dropOffBrandSentences(text, rules) {
-  return String(text || "").split("\n").map(
-    (line) => line.split(new RegExp("(?<=[.!?])\\s+")).filter((s) => !findOffBrandTerms(s, rules).length).join(" ")
-  ).filter((line, i, all) => line.trim() || i > 0 && all[i - 1].trim()).join("\n").trim();
-}
+
+// src/video/legibility.ts
+var MIN_TEXT_PX_AT_1080 = 24;
+var SHORT_LAYOUT = SOCIAL_VIDEO_LAYOUTS["9:16"];
+var SHORT_OUT_SCALE = SHORT_LAYOUT.outputWidth / SHORT_LAYOUT.width;
+var PANEL_FULL_WIDTH_MIN_CROP = (() => {
+  let w = Math.ceil(SHORT_LAYOUT.outputWidth / AF_PANEL_MAX_UPSCALE / 2) * 2;
+  while (panelFitWidth(w, SHORT_LAYOUT.width, SHORT_OUT_SCALE) < SHORT_LAYOUT.width) w += 2;
+  return w;
+})();
 
 // src/preflight/pace-checks.ts
 var pass4 = (reason = "OK") => ({ pass: true, reason });
 var skip4 = (reason) => ({ pass: true, skipped: true, reason });
 var na2 = (reason) => ({ pass: true, notApplicable: true, reason });
 var missing = (reason) => ({ pass: true, skipped: true, missingFact: true, reason });
+function stampedPaceSplit(m) {
+  const num2 = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const hookWords = num2(m.voiceoverHookWords);
+  const hookSec = num2(m.voiceoverHookSeconds);
+  const bodyWords = num2(m.voiceoverBodyWords);
+  const bodySec = num2(m.voiceoverBodySeconds);
+  const spoken = typeof m.voiceoverMeasuredBy === "string" && /whisper/i.test(m.voiceoverMeasuredBy) ? { spoken: true } : {};
+  return hookWords && hookSec && bodyWords && bodySec ? __spreadValues({ hookWords, hookSec, bodyWords, bodySec }, spoken) : spoken;
+}
+function stampedVideoTiming(post) {
+  var _a2, _b;
+  if (!String(post.videoUrl || "").trim()) return null;
+  const m = post.aiMeta || {};
+  const num2 = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+  const durationSec = num2(m.videoDurationMs) != null ? num2(m.videoDurationMs) / 1e3 : null;
+  const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
+  const words = (_a2 = num2(m.voiceoverWords)) != null ? _a2 : countScriptWords(script) || null;
+  const voiceoverSec = (_b = num2(m.voiceoverSeconds)) != null ? _b : num2(m.videoVoiceoverSeconds);
+  const minSceneSec = num2(m.videoMinSceneSec);
+  if (durationSec == null && voiceoverSec == null && minSceneSec == null) return null;
+  return __spreadValues({ durationSec, voiceoverSec, words, minSceneSec }, stampedPaceSplit(m));
+}
 function socialPostIsShort(post) {
   const m = post.aiMeta || {};
   const w = Number(m.videoWidth);
@@ -4349,13 +4804,19 @@ function socialPostIsShort(post) {
   const form = typeof m.videoForm === "string" ? m.videoForm : void 0;
   return isShortVideo({ aspectRatio: aspect, videoForm: form, format: post.format, channel: post.channel });
 }
+function socialPostPaceBand(post, _brand) {
+  return postPaceBand({ form: socialPostIsShort(post) ? "short" : "long", meta: post.aiMeta });
+}
+function socialPostScriptWordTarget(post, _brand) {
+  return scriptWordTarget({ form: socialPostIsShort(post) ? "short" : "long", contentType: contentTypeOfMeta(post.aiMeta) });
+}
 function verdictFor(input) {
   var _a2;
   if (!String(input.post.videoUrl || "").trim()) return { skip: "No video." };
   if (!socialPostIsShort(input.post)) return { skip: "Not a Short (long-form keeps its own 60 to 90 s rule)." };
   const t = (_a2 = input.facts) == null ? void 0 : _a2.videoTiming;
   if (!t) return { skip: "Video timing not measured (no render stamp and ffmpeg could not read the file).", missing: true };
-  return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }) };
+  return { verdict: shortPaceVerdict({ words: t.words, durationSec: t.durationSec, voiceoverSec: t.voiceoverSec, minSceneSec: t.minSceneSec }, postPaceBand({ form: "short", meta: input.post.aiMeta })) };
 }
 var [LENGTHEN, MORE_SCENES, FRESH] = SHORT_SCRIPT_RETRY_STEPS;
 var REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND = "script-out-of-band";
@@ -4386,36 +4847,53 @@ var minDurationCheck = {
 };
 var voicePaceCheck = {
   id: "video.voice-pace",
-  // v2 (PLAT-932): requireFacts; missing video timing fails "not measured" at approve and publish.
-  version: 2,
+  // v3 (PLAT-876 S2): pace bands (format, narrowed by the kit's content type), hook allowance, a floor; long-form checked too.
+  version: 3,
   requireFacts: true,
-  title: `Voice pace ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower`,
+  title: "Voice pace inside its band (the post's content type, else its format)",
   appliesTo: { kinds: ["video"] },
   run(input) {
-    var _a2;
-    const v = verdictFor(input);
-    if (v.skip !== void 0) return v.skip === "No video." || v.skip.startsWith("Not a Short") ? na2(v.skip) : v.missing ? missing(v.skip) : skip4(v.skip);
-    const p = v.verdict.pace;
-    if (!p) return missing("Voiceover words or length not measured.");
-    if (p.ok) return pass4();
-    return { pass: false, measured: (_a2 = p.measured) != null ? _a2 : 0, limit: p.limit, reason: p.reason, blocker: "source-material" };
+    var _a2, _b;
+    if (!String(input.post.videoUrl || "").trim()) return na2("No video.");
+    const t = (_a2 = input.facts) == null ? void 0 : _a2.videoTiming;
+    if (!t) return missing("Video timing not measured (no render stamp and ffmpeg could not read the file).");
+    const band = socialPostPaceBand(input.post, input.brand);
+    const v = voicePaceVerdict({ words: t.words, spokenSec: (_b = t.voiceoverSec) != null ? _b : t.durationSec, hookWords: t.hookWords, hookSec: t.hookSec, bodyWords: t.bodyWords, bodySec: t.bodySec, spoken: t.spoken }, band);
+    if (!v) return missing("Voiceover words or length not measured.");
+    if (v.unmeasured) return missing(v.reason);
+    if (v.ok) return pass4(`${v.measured} words a second, inside ${v.limit}.`);
+    return { pass: false, measured: v.measured, limit: v.limit, reason: v.reason, blocker: "source-material" };
   },
-  howToPass: `The voice speaks ${SHORT_MAX_WORDS_PER_SECOND} words a second or slower over the measured voiceover: natural voice speed (1.0, no speed-up) and a script that fits the time.`,
-  manualFix: `Make video again: the same voice is re-timed with wider pauses (no new voice call). Rewrite the script only when it is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words.`,
+  howToPass: `The voice speaks inside its band, measured on the spoken voiceover (pauses over 0.6 s excluded): short-form 2.5 to 3.0 words a second, long-form 2.2 to 2.6, or the band of the content type the writer classified and stored on the post (entertainment / story / fast hooks 2.8 to 3.2, tutorial / how-to / product review / UGC demo 2.4 to 2.7, deep dive / education / finance-health / personal advice 2.0 to 2.4). The hook (first ${PACE_HOOK_SECONDS} s) may run up to ${PACE_HOOK_MAX_WPS}. Too slow fails as well as too fast. Natural voice speed (1.0, never sped up).`,
+  manualFix: `Too fast: make video again and the same voice is re-timed with wider pauses (no new voice call). Too slow, or still too fast: the writer rewrites the script to the band's word count (duration x target words a second) and it is voiced once.`,
+  // PLAT-876 S3: the re-time steps run only for a too-FAST voice (paceMiss 'fast': a too-slow voice
+  // is refused there and goes to the rewrite). The rewrite is written to the pace band's word target
+  // (wordBand 'pace': scriptWordTarget) and is the ladder's last step, one voice call.
   ladder: [
-    { label: "Re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural" } }], blocker: "source-material" },
-    { label: "Re-time the same voice: wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural" } }], blocker: "source-material" },
+    { label: "Too fast: re-time the same voice with wider pauses (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "pauses", voiceSpeed: "natural", paceMiss: "fast" } }], blocker: "source-material" },
+    { label: "Too fast: re-time the same voice, wider pauses and playback up to 3% slower (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", retime: "slower", voiceSpeed: "natural", paceMiss: "fast" } }], blocker: "source-material" },
     {
-      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: rewrite it in short sentences (75 to 90 words) and voice it once`,
-      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
+      label: "Only when the script is outside its pace word band: the writer rewrites it to the band (duration x target words a second) and it is voiced once",
+      directives: [{ kind: "video", set: { regenerate: "script", script: "pauses", minWords: 75, maxWords: 90, wordBand: "pace", voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
       blocker: "source-material"
     }
   ]
 };
+function legibilityResult(input) {
+  const meta = input.post.aiMeta || {};
+  const f = meta.videoLegibility;
+  if (!f || typeof f !== "object") {
+    return meta.videoRenderPkg ? missing("Scene legibility not measured (the render stamped no videoLegibility facts).") : null;
+  }
+  const problem = shortLegibilityProblem(f, MIN_TEXT_PX_AT_1080);
+  if (!problem) return null;
+  return { pass: false, measured: f.minTextPx != null && f.minTextPx < MIN_TEXT_PX_AT_1080 ? f.minTextPx : f.contentShare, limit: f.minTextPx != null && f.minTextPx < MIN_TEXT_PX_AT_1080 ? MIN_TEXT_PX_AT_1080 : SHORT_MIN_CONTENT_SHARE, reason: `Scene legibility: ${problem}.`, blocker: "source-material" };
+}
 var sceneReadableCheck = {
   id: "video.scene-readable",
   // v2 (PLAT-932): requireFacts; missing video timing fails "not measured" at approve and publish.
-  version: 2,
+  // v3 (PLAT-876 PR-B QA r4): also fails closed on the render's legibility facts (videoLegibility).
+  version: 3,
   requireFacts: true,
   title: `Every scene ${SHORT_MIN_SCENE_SECONDS} s or longer`,
   appliesTo: { kinds: ["video"] },
@@ -4423,12 +4901,14 @@ var sceneReadableCheck = {
     var _a2;
     const v = verdictFor(input);
     if (v.skip !== void 0) return v.skip === "No video." || v.skip.startsWith("Not a Short") ? na2(v.skip) : v.missing ? missing(v.skip) : skip4(v.skip);
+    const legible = legibilityResult(input);
+    if (legible) return legible;
     const s = v.verdict.scene;
     if (!s) return missing("Scene lengths not measured.");
     if (s.ok) return pass4();
     return { pass: false, measured: (_a2 = s.measured) != null ? _a2 : 0, limit: s.limit, reason: s.reason, blocker: "source-material" };
   },
-  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read.`,
+  howToPass: `No scene of the Short is on screen for less than ${SHORT_MIN_SCENE_SECONDS} seconds, so each one can be read. Every kept scene draws its text at ${MIN_TEXT_PX_AT_1080}px or more on the 1080x1920 frame, and at least ${Math.round(SHORT_MIN_CONTENT_SHARE * 100)}% of the Short is its own content scenes (the renderer records what its legibility guard dropped).`,
   manualFix: `Make video again with fewer scenes on the same voice (no new voice call). Lengthen the script only when it is under ${SHORT_SCRIPT_WORDS.min} words.`,
   ladder: [
     { label: "Make the video again with fewer, longer scenes on the same voice (no new voice call)", directives: [{ kind: "video", set: { rerender: "current", scenes: "fewer" } }], blocker: "source-material" },
@@ -4642,11 +5122,11 @@ var brandNamedCheck = {
     };
   },
   howToPass: "The hook, body and title together name the brand (or an approved alias) once or twice. Hashtags and links do not count.",
-  manualFix: "Name the brand once in the hook or body (plain words), and cut any third mention.",
+  manualFix: "No manual step (Rob 12/7): the writer rewrites the copy naming the brand once or twice, then writes fresh copy from the brief; after that a system-fix card is filed for the writer (or the brand names in the kit) and the post reruns once the fix ships.",
   ladder: [
     { label: "Rewrite the copy naming the brand once or twice", directives: [{ kind: "text", set: { rewrite: "brand-named" } }], blocker: "missing-generator-option" },
     { label: "Write fresh copy from the brief", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" },
-    { label: "Hold the post for a person to name the brand", directives: [{ kind: "post", set: { hold: "brand-named" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var PRIMARY_KEYWORD_CHANNELS = ["youtube", "tiktok", "instagram", "facebook"];
@@ -4659,6 +5139,7 @@ function withStoredPostKeywords(aiMeta, kw) {
   const m = __spreadValues({}, aiMeta || {});
   const post = __spreadValues({}, m.post && typeof m.post === "object" ? m.post : {});
   Object.assign(post, { primaryKeyword: kw.primaryKeyword, secondaryKeywords: kw.secondaryKeywords, keywordSource: kw.keywordSource || "writer", keywordRationale: kw.keywordRationale || "" });
+  if (kw.contentType) Object.assign(post, { contentType: kw.contentType, contentTypeSource: "writer" });
   m.post = post;
   return m;
 }
@@ -4669,10 +5150,13 @@ function storedPostKeywords(aiMeta) {
   const primary = typeof src.primaryKeyword === "string" ? src.primaryKeyword.trim() : "";
   if (!primary) return null;
   const secondary = Array.isArray(src.secondaryKeywords) ? src.secondaryKeywords.map((k) => String(k || "").trim()).filter(Boolean).slice(0, 3) : [];
-  return __spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues({
     primaryKeyword: primary,
     secondaryKeywords: secondary
-  }, typeof src.keywordSource === "string" ? { keywordSource: src.keywordSource } : {}), typeof src.keywordRationale === "string" ? { keywordRationale: src.keywordRationale } : {});
+  }, typeof src.keywordSource === "string" ? { keywordSource: src.keywordSource } : {}), typeof src.keywordRationale === "string" ? { keywordRationale: src.keywordRationale } : {}), storedContentType(aiMeta) ? { contentType: storedContentType(aiMeta) } : {});
+}
+function storedContentType(aiMeta) {
+  return contentTypeOfMeta(aiMeta);
 }
 var primaryKeywordCheck = {
   id: "text.primary-keyword",
@@ -4695,11 +5179,11 @@ var primaryKeywordCheck = {
     };
   },
   howToPass: `The first ${PRIMARY_KEYWORD_WINDOW} characters of the caption or description (not the title) contain this post's primary keyword (researched by the writer from the topic, media, transcript and the brand's niche), word for word, in plain words.`,
-  manualFix: "Run the writer again so it researches a primary keyword people search for and opens the caption with it.",
+  manualFix: "No manual step (Rob 12/7): the writer researches the keyword and rewrites the opening with it, then writes fresh copy around a fresh keyword; after that a system-fix card is filed for the keyword research or the writer and the post reruns once the fix ships.",
   ladder: [
     { label: "Writer researches a primary keyword and rewrites the opening with it", directives: [{ kind: "text", set: { rewrite: "keyword-research" } }], blocker: "missing-generator-option" },
     { label: "Writer researches a fresh keyword and writes fresh copy opening with it", directives: [{ kind: "text", set: { rewrite: "keyword-research-fresh" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post and alert Staff (keyword could not be worked in)", directives: [{ kind: "post", set: { hold: "primary-keyword" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 function findBannedPhrases(text, phrases) {
@@ -4868,11 +5352,11 @@ var youtubeDescriptionCheck = {
     };
   },
   howToPass: `A long-form YouTube video (not a Short, ${YOUTUBE_LONG_MIN_SECONDS} s or more) has a description of ${YOUTUBE_DESCRIPTION_MIN_WORDS} words or more with chapter lines (timestamps from 0:00), and ${YOUTUBE_LONG_MIN_TAGS} or more stored tags (none stored fails). Shorts are exempt.`,
-  manualFix: "Expand the description from the video script (what each part shows), paste the chapter lines, and add researched tags.",
+  manualFix: "No manual step (Rob 12/7): chapter lines are added in code and the writer expands the description from the script; after that a system-fix card is filed for the description writer and the post reruns once the fix ships.",
   ladder: [
     { label: "Add chapter lines from the video script in code", directives: [{ kind: "text", set: { addChapters: true } }], blocker: "source-material" },
     { label: "Rewrite the description to 200+ words from the script", directives: [{ kind: "text", set: { rewrite: "youtube-description" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to finish the description", directives: [{ kind: "post", set: { hold: "youtube-description" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var SEO_PREFLIGHT_CHECKS = [
@@ -5016,21 +5500,51 @@ function postScriptWords(post) {
   const script = typeof m.voiceoverScript === "string" && m.voiceoverScript.trim() ? m.voiceoverScript : voiceoverScriptOf(m);
   return countScriptWords(script) || (Number(m.voiceoverWords) > 0 ? Number(m.voiceoverWords) : 0);
 }
-function revoiceRefusal(d2, post) {
+function revoiceWordBand(d2, post, brand) {
+  if (d2.set.wordBand !== "pace") return { min: SHORT_SCRIPT_WORDS.min, max: SHORT_SCRIPT_WORDS.max };
+  const t = socialPostScriptWordTarget(post, brand);
+  return { min: t.min, max: t.max, targetWps: t.targetWps, source: t.band.source };
+}
+function postPaceVerdict(input) {
+  var _a2, _b, _c;
+  const t = (_b = (_a2 = input.facts) == null ? void 0 : _a2.videoTiming) != null ? _b : stampedVideoTiming(input.post);
+  if (!t) return null;
+  return voicePaceVerdict({ words: t.words, spokenSec: (_c = t.voiceoverSec) != null ? _c : t.durationSec, hookWords: t.hookWords, hookSec: t.hookSec, bodyWords: t.bodyWords, bodySec: t.bodySec, spoken: t.spoken }, socialPostPaceBand(input.post, input.brand));
+}
+function revoiceRefusal(d2, post, brand, facts) {
   if (d2.kind !== "video" || d2.set.revoice !== "script-out-of-band") return null;
+  if (d2.set.wordBand === "pace") {
+    const v = postPaceVerdict({ post, brand, facts });
+    if (v && v.miss === "slow" && !v.unmeasured) return null;
+  }
   const words = postScriptWords(post);
-  if (!words || words < SHORT_SCRIPT_WORDS.min || words > SHORT_SCRIPT_WORDS.max) return null;
+  const band = revoiceWordBand(d2, post, brand);
+  if (!words || words < band.min || words > band.max) return null;
   return {
     directive: d2,
-    reason: `The script is ${words} words, inside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max}, so the words are not the problem: no rewrite and no new voice call.`,
+    reason: `The script is ${words} words, inside ${band.min} to ${band.max}${band.source ? ` (the ${band.source} word target)` : ""}, so the words are not the problem: no rewrite and no new voice call.`,
     blocker: "source-material"
   };
 }
-function socialDirectiveSupport(d2, hooks = {}, post) {
+function paceRetimeRefusal(d2, input) {
+  if (d2.kind !== "video" || d2.set.paceMiss !== "fast") return null;
+  const v = postPaceVerdict(input);
+  if (!v || v.miss !== "slow") return null;
+  return {
+    directive: d2,
+    reason: `The voice is too slow (${v.measured} words a second, under ${v.band.min}); re-timing with wider pauses would slow it more. The rewrite step writes the script to the band instead.`,
+    blocker: "source-material"
+  };
+}
+function socialDirectiveSupport(d2, hooks = {}, post, input) {
+  var _a2;
   const s = d2.set;
   if (post) {
-    const refused = revoiceRefusal(d2, post);
+    const refused = revoiceRefusal(d2, post, input == null ? void 0 : input.brand, input == null ? void 0 : input.facts) || paceRetimeRefusal(d2, { post, brand: input == null ? void 0 : input.brand, facts: input == null ? void 0 : input.facts });
     if (refused) return refused;
+  }
+  if (d2.kind === "video" && (s.retime === "pauses" || s.retime === "slower") && s.regenerate !== "script" && hooks.renderVideo && ((_a2 = hooks.renderCapabilities) == null ? void 0 : _a2.retime) === false) {
+    return nohook(d2, "voice re-time (this render cannot re-time a recorded voice)");
   }
   const need = (has, what) => has ? null : nohook(d2, what);
   if (d2.kind === "text" && (s.restoreWriterHook || s.viewerCopy)) return null;
@@ -5083,7 +5597,7 @@ var nohook = (directive, what) => ({
   blocker: "missing-generator-option"
 });
 async function applySocialDirectives(input, directives, hooks = {}, opts = {}) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B;
   let post = __spreadProps(__spreadValues({}, input.post), { imageUrls: [...input.post.imageUrls || []] });
   const unsupported = [];
   const applied = [];
@@ -5252,7 +5766,7 @@ ${block}`;
         facts.sentenceDropApplied = true;
         if (post.title && findBannedPavilionMarketingTerms(post.title).length) post.title = "";
         applied.push("sentences with banned names dropped");
-      } else if (typeof s.rewrite === "string" && s.rewrite.startsWith("keyword-research") && hooks.researchKeyword && !hooks.rewriteText) {
+      } else if (typeof s.rewrite === "string" && s.rewrite.startsWith("keyword-research") && hooks.researchKeyword) {
         const fresh = s.rewrite === "keyword-research-fresh";
         let kw = fresh ? null : storedPostKeywords(post.aiMeta);
         if (!kw) {
@@ -5265,7 +5779,11 @@ ${block}`;
           applied.push(`primary keyword researched ("${kw.primaryKeyword}")`);
         }
         if (!primaryKeywordsIn(post.caption, [kw.primaryKeyword]).length) {
-          const next = hooks.rewriteOpening ? await hooks.rewriteOpening(post, kw.primaryKeyword) : null;
+          let next = hooks.rewriteOpening ? await hooks.rewriteOpening(post, kw.primaryKeyword) : null;
+          if (!next && hooks.rewriteText) {
+            const r = await hooks.rewriteText(post, { rewrite: s.rewrite, keywords: [kw.primaryKeyword], researchKeyword: false });
+            next = r && !("unsupported" in r) && typeof r.caption === "string" && primaryKeywordsIn(r.caption, [kw.primaryKeyword]).length ? r.caption : null;
+          }
           if (!next) {
             unsupported.push({ directive: d2, reason: `The opening could not be rewritten to carry the keyword ("${kw.primaryKeyword}").`, blocker: "source-material" });
             continue;
@@ -5277,15 +5795,18 @@ ${block}`;
         const text = `${post.caption}
 ${post.title || ""}`;
         const avoidTerms = s.rewrite === "avoid-banned-terms" ? findBannedPavilionMarketingTerms(text).map((h) => h.term) : s.rewrite === "avoid-banned-words" ? findBannedWords(text, (_k = input.brand) == null ? void 0 : _k.bannedWords).map((h) => h.term) : s.rewrite === "avoid-banned-phrases" ? findBannedPhrases(text, (_l = input.brand) == null ? void 0 : _l.bannedPhrases) : s.rewrite === "live-features-only" ? findComingSoonClaims(text, (_m = input.brand) == null ? void 0 : _m.comingSoonClaims).map((h) => h.feature) : s.rewrite === "brand-fit" || s.rewrite === "brand-fresh" ? findOffBrandTerms(text, { brandKey: (_n = input.brand) == null ? void 0 : _n.brandKey, ownTerms: (_o = input.brand) == null ? void 0 : _o.brandOwnTerms, otherBrands: (_p = input.brand) == null ? void 0 : _p.brandOtherBrands }).map((h) => h.term) : void 0;
-        merge(
-          await hooks.rewriteText(post, __spreadValues({
-            field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
-            titleMax: typeof s.titleMax === "number" ? s.titleMax : void 0,
-            titleTemplate: typeof s.titleTemplate === "string" ? s.titleTemplate : void 0,
-            rewrite: typeof s.rewrite === "string" ? s.rewrite : void 0,
-            avoidTerms
-          }, typeof s.rewrite === "string" && s.rewrite.startsWith("keyword-research") ? { keywords: storedPostKeywords(post.aiMeta) ? [storedPostKeywords(post.aiMeta).primaryKeyword] : [], researchKeyword: true } : {}))
-        );
+        const rewritten = await hooks.rewriteText(post, __spreadValues({
+          field: s.field === "title" ? "title" : s.field === "caption" ? "caption" : void 0,
+          titleMax: typeof s.titleMax === "number" ? s.titleMax : void 0,
+          titleTemplate: typeof s.titleTemplate === "string" ? s.titleTemplate : void 0,
+          rewrite: typeof s.rewrite === "string" ? s.rewrite : void 0,
+          avoidTerms
+        }, typeof s.rewrite === "string" && s.rewrite.startsWith("keyword-research") ? { keywords: storedPostKeywords(post.aiMeta) ? [storedPostKeywords(post.aiMeta).primaryKeyword] : [], researchKeyword: true } : {}));
+        if (rewritten && "unsupported" in rewritten && typeof rewritten.unsupported === "string") {
+          unsupported.push({ directive: d2, reason: rewritten.unsupported, blocker: (_q = rewritten.blocker) != null ? _q : "missing-generator-option" });
+          continue;
+        }
+        merge(rewritten);
         applied.push("copy regenerated");
       } else unsupported.push(nohook(d2, "copy rewrite (Write with limits)"));
     } else if (d2.kind === "link") {
@@ -5310,19 +5831,19 @@ ${post.title || ""}`;
       }
       let target = link;
       if (s.replace === "brand-home") {
-        if (!((_q = input.brand) == null ? void 0 : _q.homeUrl)) {
+        if (!((_r = input.brand) == null ? void 0 : _r.homeUrl)) {
           unsupported.push({ directive: d2, reason: "No brand home page is set for this desk.", blocker: "missing-asset" });
           continue;
         }
         target = input.brand.homeUrl;
       }
       if (s.addUtm && target) {
-        target = withSocialUtm(target, { channel: ch2, campaign: ((_r = input.brand) == null ? void 0 : _r.utmCampaign) || "staff", content: post.id });
+        target = withSocialUtm(target, { channel: ch2, campaign: ((_s = input.brand) == null ? void 0 : _s.utmCampaign) || "staff", content: post.id });
       }
       post.linkUrl = target;
       applied.push("link tagged");
     } else if (d2.kind === "schedule") {
-      const tz = ((_s = input.brand) == null ? void 0 : _s.timeZone) || "America/New_York";
+      const tz = ((_t = input.brand) == null ? void 0 : _t.timeZone) || "America/New_York";
       if (s.clear) {
         post.scheduledAt = null;
         applied.push("time cleared");
@@ -5339,14 +5860,14 @@ ${post.title || ""}`;
         if (hooks.conformFormat) {
           const r = await hooks.conformFormat(post);
           if (r && "unsupported" in r && typeof r.unsupported === "string") {
-            unsupported.push({ directive: d2, reason: r.unsupported, blocker: (_t = r.blocker) != null ? _t : "missing-asset" });
+            unsupported.push({ directive: d2, reason: r.unsupported, blocker: (_u = r.blocker) != null ? _u : "missing-asset" });
             continue;
           }
           merge(r);
           applied.push("format converted");
         } else {
-          const fmt = (_v = (_u = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _u.formats) == null ? void 0 : _v[0];
-          if ((_x = (_w = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _w.formats) == null ? void 0 : _x.includes(post.format)) {
+          const fmt = (_w = (_v = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _v.formats) == null ? void 0 : _w[0];
+          if ((_y = (_x = SOCIAL_CHANNEL_RULES[ch2]) == null ? void 0 : _x.formats) == null ? void 0 : _y.includes(post.format)) {
             unsupported.push({ directive: d2, reason: `The post is already in a format ${SOCIAL_CHANNEL_RULES[ch2].label} takes, so a format change cannot fix it.`, blocker: "channel-or-brand-rule" });
             continue;
           }
@@ -5357,10 +5878,10 @@ ${post.title || ""}`;
             applied.push(`format converted to ${fmt}`);
           } else unsupported.push({ directive: d2, reason: "The post is already in the channel default format.", blocker: "channel-or-brand-rule" });
         }
-      } else if (s.hold === "brand-named" || s.hold === "primary-keyword" || s.hold === "youtube-description") {
-        unsupported.push({ directive: d2, reason: "Held for a person to fix the copy (the rule cannot be met in code without inventing words).", blocker: "source-material" });
+      } else if (s.systemFix) {
+        unsupported.push({ directive: d2, reason: "All automatic fixes are used: a system-fix card is filed for this check (the fix goes into the generator or the check) and the post reruns through the pipeline after it ships. Nothing is held for a person.", blocker: "source-material" });
       } else if (hooks.retarget) merge(await hooks.retarget(post, String(s.retarget || s.hold || "")));
-      else unsupported.push({ directive: d2, reason: "Moving a post to another channel needs an operator (a channel or brand rule).", blocker: "channel-or-brand-rule" });
+      else unsupported.push({ directive: d2, reason: "This desk has no retarget hook to move the post to another channel (a channel or brand rule).", blocker: "channel-or-brand-rule" });
     } else if (d2.kind === "video") {
       if (s.promote || s.reupload) {
         if (hooks.promoteMedia) merge(await hooks.promoteMedia(post, s.reupload ? "reupload" : "approved"));
@@ -5369,9 +5890,13 @@ ${post.title || ""}`;
         if (hooks.copyVideo) merge(await hooks.copyVideo(post));
         else unsupported.push(nohook(d2, "copy-video-to-its-own-file"));
       } else {
-        const refused = revoiceRefusal(d2, post);
+        const refused = revoiceRefusal(d2, post, input.brand, input.facts) || paceRetimeRefusal(d2, { post, brand: input.brand, facts: input.facts });
         if (refused) {
           unsupported.push(refused);
+          continue;
+        }
+        if ((s.retime === "pauses" || s.retime === "slower") && s.regenerate !== "script" && hooks.renderVideo && ((_z = hooks.renderCapabilities) == null ? void 0 : _z.retime) === false) {
+          unsupported.push(nohook(d2, "voice re-time (this render cannot re-time a recorded voice)"));
           continue;
         }
         Object.assign(videoSet, s);
@@ -5396,17 +5921,17 @@ ${post.title || ""}`;
       } else unsupported.push(nohook(d2, `image ${JSON.stringify(s)}`));
     } else if (d2.kind === "publish") {
       if (s.hold) {
-        unsupported.push({ directive: d2, reason: "Held as Not verified: a person checks the channel (sending again could post twice).", blocker: "account-or-connection" });
+        unsupported.push({ directive: d2, reason: "Held as Not verified (sending again could post twice); a system-fix card is filed for the read-back and the post reruns after the fix ships.", blocker: "account-or-connection" });
       } else if (hooks.readBackPublish) {
         const patch = await hooks.readBackPublish(post, s.readBack === "channel-search" ? "channel-search" : "platform");
         merge(patch);
-        const proof = (_y = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _y.publishProof;
+        const proof = (_A = patch == null ? void 0 : patch.aiMeta) == null ? void 0 : _A.publishProof;
         if (proof) facts.publishProof = proof;
         applied.push(s.readBack === "channel-search" ? "searched the channel for the post" : "read the post back from the platform");
       } else unsupported.push(nohook(d2, s.readBack === "channel-search" ? "channel search" : "publish read-back"));
     } else if (d2.kind === "thumbnail") {
       const step2 = [1, 2, 3].includes(Number(s.step)) ? Number(s.step) : null;
-      const thumbUrl = typeof ((_z = post.aiMeta) == null ? void 0 : _z.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
+      const thumbUrl = typeof ((_B = post.aiMeta) == null ? void 0 : _B.thumbnailUrl) === "string" ? String(post.aiMeta.thumbnailUrl) : "";
       if (hooks.fixThumbnail) {
         merge(
           await hooks.fixThumbnail(post, {
@@ -5448,13 +5973,15 @@ ${post.title || ""}`;
       const scriptMode = String(videoSet.script || "");
       const modes = ["lengthen", "more-scenes", "fresh-angle", "pauses"];
       const mode = modes.find((m) => m === scriptMode);
-      const script = mode ? { mode, minWords: Number(videoSet.minWords) || 70, maxWords: Number(videoSet.maxWords) || 110 } : void 0;
+      const paceDir = videoDirs.find((d2) => d2.set.wordBand === "pace" && d2.set.regenerate === "script");
+      const paceBand = paceDir ? revoiceWordBand(paceDir, post, input.brand) : null;
+      const script = mode ? paceBand ? { mode, minWords: paceBand.min, maxWords: paceBand.max } : { mode, minWords: Number(videoSet.minWords) || 70, maxWords: Number(videoSet.maxWords) || 110 } : void 0;
       merge(
-        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues(__spreadValues({
+        await hooks.renderVideo(post, __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({
           motion: Object.keys(motion).length ? motion : void 0,
           seed: videoSet.seed ? `${post.id}:${Date.now()}` : void 0,
           freshScript: videoSet.regenerate === "script"
-        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}), (videoSet.retime === "pauses" || videoSet.retime === "slower") && videoSet.regenerate !== "script" ? { retime: videoSet.retime } : {}))
+        }, script ? { script } : {}), videoSet.voiceSpeed === "natural" ? { voiceSpeed: "natural" } : {}), videoSet.scenes === "fewer" || videoSet.scenes === "more" ? { scenes: videoSet.scenes } : {}), (videoSet.retime === "pauses" || videoSet.retime === "slower") && videoSet.regenerate !== "script" ? { retime: videoSet.retime } : {}), videoSet.reuseVoice === "recorded" && videoSet.regenerate !== "script" ? { reuseVoice: "recorded" } : {}), (paceBand == null ? void 0 : paceBand.targetWps) ? { paceTarget: { targetWps: paceBand.targetWps, band: paceBand.source || "" } } : {}))
       );
       applied.push("video made again");
     }
@@ -5519,7 +6046,7 @@ var _a;
 var YOUTUBE_PLATFORM_TITLE_MAX = (_a = SOCIAL_CHANNEL_RULES.youtube.titleMax) != null ? _a : 100;
 
 // src/render-version.ts
-var SOCIAL_VIDEO_RENDER_VERSION = 2;
+var SOCIAL_VIDEO_RENDER_VERSION = 3;
 var SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
 var envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
 function currentSocialRenderVersion(env = envOf()) {
@@ -5572,16 +6099,24 @@ function videoObjectKey(url) {
 }
 
 // src/preflight/source-types.ts
-var RENDER_SOURCES = ["render"];
+var RENDER_SOURCES = ["render", "platform-render"];
+var AF_RENDER_SOURCES = ["render", "platform-render"];
 var LABEL = {
   render: "brand render",
+  "platform-render": "platform render (the shared renderer; its render stamps are checked like a brand render, size and A/V sync are measured on the file)",
   "owner-upload": "owner upload (a finished video the owner uploaded; nothing was rendered, so there is no render mark to read)"
 };
 function socialPostSource(post) {
   const m = post.aiMeta || {};
   if (!String(post.videoUrl || "").trim()) return "render";
   if (m.sourceType === "owner-upload" || String(m.videoOrigin || "") === "upload") return "owner-upload";
+  if (m.sourceType === "platform-render" && sourceStampBoundTo(m.sourceTypeVideoUrl, post.videoUrl)) return "platform-render";
   return "render";
+}
+var sameMedia = (u) => String(u || "").trim().replace("/staff-video/unapproved/", "/staff-video/approved/").replace(/([/=])staff-video%2Funapproved%2F/i, "$1staff-video%2Fapproved%2F");
+function sourceStampBoundTo(stampedUrl, videoUrl) {
+  const a = sameMedia(stampedUrl);
+  return Boolean(a) && a === sameMedia(videoUrl);
 }
 var socialPreflightSource = (input) => socialPostSource(input.post);
 function socialSourceLabel(source) {
@@ -5628,18 +6163,18 @@ var afResolutionCheck = {
     return verdict(r, `${w}x${h}`, `${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}`);
   }),
   howToPass: `The Short is rendered at exactly ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height}, the same as this brand's customer videos.`,
-  manualFix: `Make video again at ${AF_EXPECTED_VERTICAL.width}x${AF_EXPECTED_VERTICAL.height} (9:16). Do not upload a smaller file.`,
+  manualFix: "No manual step (Rob 12/7): the video is made again at 1080x1920, then the file is conformed; after that a system-fix card is filed for the render and the post reruns once the fix ships.",
   ladder: [
     { label: "Make the video again at 1080x1920", directives: [{ kind: "video", set: { rerender: "current", width: 1080, height: 1920 } }], blocker: "missing-generator-option" },
     { label: "Conform the rendered file to 1080x1920", directives: [{ kind: "video", set: { conform: "1080x1920" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to render it at 1080x1920", directives: [{ kind: "post", set: { hold: "af-resolution" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var afCaptionsSafeCheck = {
   id: "video.af-captions-safe",
   version: 1,
   title: "Burned captions clear the platform UI and name bar (AF standard)",
-  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
+  appliesTo: { kinds: ["video"], sources: AF_RENDER_SOURCES },
   run: (input) => scoped(input, (meta) => {
     if (typeof meta.videoCaptionsBurned !== "boolean") return skip5("Burned captions not stamped.");
     const p = meta.videoCaptionPlacement;
@@ -5653,18 +6188,18 @@ var afCaptionsSafeCheck = {
     return verdict(r, placement ? placement.bottomShare : "not recorded", AF_PLATFORM_UI_BOTTOM_SHARE);
   }),
   howToPass: `Burned-in captions have their bottom edge at least ${AF_PLATFORM_UI_BOTTOM_SHARE * 100}% up the frame, above the brand name bar, and their placement is recorded by the render.`,
-  manualFix: "Make video again without burned-in captions (brand Shorts use the platform captions), or with captions placed in the lower-middle safe zone.",
+  manualFix: "No manual step (Rob 12/7): the video is made again without burned-in captions, then with captions in the safe zone; after that a system-fix card is filed for the render captions and the post reruns once the fix ships.",
   ladder: [
     { label: "Make the video again without burned-in captions", directives: [{ kind: "video", set: { rerender: "current", burnedCaptions: false } }], blocker: "source-material" },
     { label: "Make the video again with captions in the safe zone", directives: [{ kind: "video", set: { rerender: "current", captionPlacement: "safe-zone" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to fix the captions", directives: [{ kind: "post", set: { hold: "af-captions" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var afFeaturesCheck = {
   id: "video.af-features",
   version: 1,
   title: "Every ordered video feature was applied (AF standard)",
-  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
+  appliesTo: { kinds: ["video"], sources: AF_RENDER_SOURCES },
   run: (input) => scoped(input, (meta) => {
     const s = meta.videoFeatureSummary;
     if (!s || typeof s !== "object") return skip5("Feature summary not stamped.");
@@ -5672,18 +6207,18 @@ var afFeaturesCheck = {
     return verdict(r, (s.featuresNotApplied || []).length, 0);
   }),
   howToPass: "Every feature asked for on the video (captions, grade, loudness, ducking) is recorded as applied by the render.",
-  manualFix: "Make video again; if a feature keeps failing, remove it from the request.",
+  manualFix: "No manual step (Rob 12/7): the video is made again with the missing features, then from scratch with the same request; after that a system-fix card is filed for the feature that keeps failing and the post reruns once the fix ships.",
   ladder: [
     { label: "Make the video again with the missing features", directives: [{ kind: "video", set: { rerender: "current", features: "missing" } }], blocker: "source-material" },
     { label: "Make the video again from scratch with the same request", directives: [{ kind: "video", set: { rerender: "fresh" } }], blocker: "source-material" },
-    { label: "Hold the post for a person to check the features", directives: [{ kind: "post", set: { hold: "af-features" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var afCropUpscaleCheck = {
   id: "video.af-crop-upscale",
   version: 1,
   title: `No crop scaled past ${AF_MAX_UPSCALE_RATIO}x (AF standard)`,
-  appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
+  appliesTo: { kinds: ["video"], sources: AF_RENDER_SOURCES },
   run: (input) => scoped(input, (meta) => {
     if (!Array.isArray(meta.videoCrops)) return skip5("Crops not stamped.");
     const r = checkCropUpscale(meta.videoCrops);
@@ -5691,11 +6226,11 @@ var afCropUpscaleCheck = {
     return verdict(r, worst, AF_MAX_UPSCALE_RATIO);
   }),
   howToPass: `Every cropped part of the frame is scaled ${AF_MAX_UPSCALE_RATIO}x or less to fill its slot, so nothing looks blurry.`,
-  manualFix: "Use a larger or sharper source clip, or a wider crop, then Make video again.",
+  manualFix: "No manual step (Rob 12/7): the video is made again with a wider crop, then with padded panels instead of stretching; after that a system-fix card is filed for the source pick or the crop and the post reruns once the fix ships.",
   ladder: [
     { label: "Make the video again with a wider crop", directives: [{ kind: "video", set: { rerender: "current", crop: "wider" } }], blocker: "source-material" },
     { label: "Make the video again with padded panels instead of stretching", directives: [{ kind: "video", set: { rerender: "current", crop: "pad" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to pick a sharper source", directives: [{ kind: "post", set: { hold: "af-crop" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var afAvSyncCheck = {
@@ -5714,11 +6249,11 @@ var afAvSyncCheck = {
     return verdict(r, typeof r.details.gap === "number" ? Math.round(r.details.gap * 100) / 100 : 0, AF_AV_SYNC_TOLERANCE_SEC);
   }),
   howToPass: `The audio and video streams of the Short are the same length, within ${AF_AV_SYNC_TOLERANCE_SEC} seconds.`,
-  manualFix: "Make video again; if the voice is longer than the scenes, shorten the script.",
+  manualFix: "No manual step (Rob 12/7): the video is made again on the same voice, then with the audio trimmed to the video length; after that a system-fix card is filed for the render sync or the script length and the post reruns once the fix ships.",
   ladder: [
     { label: "Make the video again on the same voice", directives: [{ kind: "video", set: { rerender: "current" } }], blocker: "source-material" },
     { label: "Make the video again and trim audio to the video length", directives: [{ kind: "video", set: { rerender: "current", audio: "trim-to-video" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to fix the sync", directives: [{ kind: "post", set: { hold: "af-av-sync" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
   ]
 };
 var AF_VIDEO_PREFLIGHT_CHECKS = [afResolutionCheck, afCaptionsSafeCheck, afFeaturesCheck, afCropUpscaleCheck, afAvSyncCheck];
@@ -5935,12 +6470,108 @@ var SPEC_PREFLIGHT_CHECKS = [
   youtubeThumbnailRequiredCheck
 ];
 
+// src/preflight/voice-present.ts
+var pass8 = (reason = "OK") => ({ pass: true, reason });
+var na5 = (reason) => ({ pass: true, notApplicable: true, reason });
+var missing2 = (reason) => ({ pass: true, skipped: true, missingFact: true, reason });
+var pos2 = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+function socialVoicePresence(input) {
+  var _a2, _b, _c;
+  const meta = input.post.aiMeta || {};
+  const file = (_a2 = input.facts) == null ? void 0 : _a2.videoFile;
+  if (file && file.hasAudio === false) return { present: false, reason: `The video file has no audio stream (measured with ${file.tool}): there is no voiceover.` };
+  const streams = meta.videoStreamDurations;
+  if (streams && typeof streams === "object" && "a" in streams && !pos2(streams.a)) return { present: false, reason: "The render stamp records no audio stream on the video: there is no voiceover." };
+  const heard = (_b = input.facts) == null ? void 0 : _b.voicePace;
+  if (heard && pos2(heard.words)) return { present: true, by: `transcription heard ${heard.words} words` };
+  const t = (_c = input.facts) == null ? void 0 : _c.videoTiming;
+  if (t && pos2(t.voiceoverSec)) return { present: true, by: `voiceover measured at ${Number(t.voiceoverSec).toFixed(1)}s` };
+  if (file == null ? void 0 : file.hasAudio) return { present: null, reason: "The file has an audio stream, but no voice was measured on it (no render voice stamp and no transcription): it may be music only." };
+  return { present: null, reason: "No voiceover measured: no render voice stamp, no transcription and no audio stream read from the file." };
+}
+var voicePresentCheck = {
+  id: "video.voice-present",
+  version: 1,
+  requireFacts: true,
+  title: "Video has a voiceover",
+  appliesTo: { kinds: ["video"] },
+  run(input) {
+    if (!String(input.post.videoUrl || "").trim()) return na5("No video.");
+    const v = socialVoicePresence(input);
+    if (v.present === true) return pass8(`Voiceover present (${v.by}).`);
+    if (v.present === null) return missing2(v.reason);
+    return { pass: false, measured: "no voice", limit: "a voiceover", reason: v.reason, blocker: "source-material" };
+  },
+  howToPass: "The video carries its voiceover, measured on the file or stamped by the render that made it (a voiceover length, or words heard by the transcription). A silent or music-only video never goes out.",
+  manualFix: "Make video again: the recorded voice for this script is reused (no new voice call). Rewrite the script only when it is outside the word band.",
+  ladder: [
+    {
+      label: "Make the video again with the recorded voice for this script (the existing audio is reused, no new voice call)",
+      directives: [{ kind: "video", set: { rerender: "current", reuseVoice: "recorded", voiceSpeed: "natural" } }],
+      blocker: "source-material"
+    },
+    {
+      label: "Re-time the recorded voice to the cut (wider pauses, no new voice call)",
+      directives: [{ kind: "video", set: { rerender: "current", reuseVoice: "recorded", retime: "pauses", voiceSpeed: "natural" } }],
+      blocker: "source-material"
+    },
+    {
+      label: `Only when the script is outside ${SHORT_SCRIPT_WORDS.min} to ${SHORT_SCRIPT_WORDS.max} words: rewrite it and voice it once`,
+      directives: [{ kind: "video", set: { regenerate: "script", script: "fresh-angle", minWords: 80, maxWords: 100, voiceSpeed: "natural", revoice: REVOICE_ONLY_IF_SCRIPT_OUT_OF_BAND } }],
+      blocker: "source-material"
+    }
+  ]
+};
+
+// src/preflight/duplicate-caption.ts
+var DUPLICATE_CAPTION_STATUSES = ["approved", "scheduled", "queued", "publishing"];
+function normalizeQueuedCaption(caption) {
+  return String(caption || "").toLowerCase().replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+}
+var chan = (c) => socialChannelOf(String(c || "")) || String(c || "").toLowerCase();
+function duplicateCaptionIds(post, queued) {
+  const mine = normalizeQueuedCaption(post.caption);
+  if (!mine) return [];
+  const ch2 = chan(post.channel);
+  return queued.filter((q) => q.id !== post.id && chan(q.channel) === ch2 && DUPLICATE_CAPTION_STATUSES.includes(String(q.status || "scheduled").toLowerCase()) && normalizeQueuedCaption(q.caption) === mine).map((q) => q.id);
+}
+var duplicateCaptionCheck = {
+  id: "text.duplicate-caption",
+  version: 1,
+  requireFacts: true,
+  title: "Caption not already queued on this channel",
+  appliesTo: { kinds: ["post-text", "image", "video"] },
+  run(input) {
+    var _a2;
+    const queued = (_a2 = input.facts) == null ? void 0 : _a2.queuedCaptions;
+    if (input.stage === "draft") return { pass: true, notApplicable: true, reason: "Checked at Approve and Publish, when the post joins the queue." };
+    if (!normalizeQueuedCaption(input.post.caption)) return { pass: true, notApplicable: true, reason: "No caption." };
+    if (!queued) return { pass: true, skipped: true, missingFact: true, reason: "The brand's queued captions were not loaded." };
+    const dupes = duplicateCaptionIds(input.post, queued);
+    if (!dupes.length) return { pass: true, reason: "No other queued post on this channel has this caption." };
+    return {
+      pass: false,
+      measured: dupes.length,
+      limit: 0,
+      reason: `The same caption is already queued on ${chan(input.post.channel)} for this brand (${dupes.length} post${dupes.length === 1 ? "" : "s"}: ${dupes.slice(0, 5).join(", ")}).`,
+      blocker: "source-material"
+    };
+  },
+  howToPass: "The caption differs from every other post this brand has approved or scheduled on the same channel (case, links and spacing ignored).",
+  manualFix: "No manual step (Rob 12/7): the writer rewrites the caption from a fresh angle, then again with the brand rules; after that a system-fix card is filed for the writer (repeat angles) and the post reruns once the fix ships.",
+  ladder: [
+    { label: "Rewrite the caption from a fresh angle (it repeats a queued post)", directives: [{ kind: "text", set: { rewrite: "duplicate-caption" } }], blocker: "source-material" },
+    { label: "Rewrite the caption again with the brand rules and a different opening", directives: [{ kind: "text", set: { rewrite: "brand-fresh" } }], blocker: "source-material" },
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "source-material" }
+  ]
+};
+
 // src/preflight/checks.ts
 var ALL5 = ["post-text", "image", "video"];
 var MEDIA = ["image", "video"];
-var pass8 = (reason = "OK") => ({ pass: true, reason });
+var pass9 = (reason = "OK") => ({ pass: true, reason });
 var skip6 = (reason) => ({ pass: true, skipped: true, reason });
-var na5 = (reason) => ({ pass: true, notApplicable: true, reason });
+var na6 = (reason) => ({ pass: true, notApplicable: true, reason });
 function channelOf3(post) {
   return socialChannelOf(post.channel) || String(post.channel || "").toLowerCase();
 }
@@ -6012,7 +6643,7 @@ var channelPolicyCheck = {
     const flags = prePublishCheck(asSocialPost(input.post), { stage }).flags.filter(
       (f) => f.message !== "YouTube title is over 70 characters." && !/is not a public https URL/.test(f.message)
     );
-    if (!flags.length) return pass8();
+    if (!flags.length) return pass9();
     return { pass: false, measured: flags.length, limit: 0, reason: flags.map((f) => f.message).join(" "), blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post meets every publishing rule for its channel and format (media type and count, format, visibility, caption length, no hashtags on Google Business).",
@@ -6031,7 +6662,7 @@ var youtubeTitleCheck = {
   run(input) {
     const title = youtubeTitleOf(input);
     if (!title) return { pass: false, measured: 0, limit: YOUTUBE_TITLE_MAX, reason: "YouTube needs a title.", blocker: "source-material" };
-    if (title.length <= YOUTUBE_TITLE_MAX) return pass8();
+    if (title.length <= YOUTUBE_TITLE_MAX) return pass9();
     return { pass: false, measured: title.length, limit: YOUTUBE_TITLE_MAX, reason: `YouTube title is ${title.length} characters, limit ${YOUTUBE_TITLE_MAX}.` };
   },
   howToPass: `A YouTube title of 1 to ${YOUTUBE_TITLE_MAX} characters.`,
@@ -6050,7 +6681,7 @@ var linkUtmCheck = {
   run(input) {
     var _a2;
     const link = String(input.post.linkUrl || "").trim();
-    if (!link) return pass8("No link.");
+    if (!link) return pass9("No link.");
     let u;
     try {
       u = new URL(link);
@@ -6063,7 +6694,7 @@ var linkUtmCheck = {
     if (((_a2 = input.brand) == null ? void 0 : _a2.requireUtm) === true && !u.searchParams.get("utm_source")) {
       return { pass: false, measured: "no utm_source", limit: "utm_source, utm_medium, utm_campaign", reason: "The link has no UTM tags, so clicks are not attributed to this channel.", blocker: "source-material" };
     }
-    return pass8();
+    return pass9();
   },
   howToPass: "Any link is a valid public https URL (UTM tags are added at publish when missing; desks that require them up front need utm_source, utm_medium and utm_campaign).",
   manualFix: "Replace the link with the public page URL and add ?utm_source=<channel>&utm_medium=social&utm_campaign=<campaign>.",
@@ -6080,12 +6711,12 @@ var marketingBanCheck = {
   appliesTo: { kinds: ALL5 },
   run(input) {
     var _a2;
-    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass8("No ban list for this brand.");
+    if (((_a2 = input.brand) == null ? void 0 : _a2.marketingBan) !== "pavilion") return pass9("No ban list for this brand.");
     const p = input.post;
     const meta = p.aiMeta || {};
     const hay = [p.caption, p.title, p.linkUrl, ...p.imageUrls || [], p.videoUrl, meta.imageSourceUrl, meta.overlayText].filter(Boolean).join("\n");
     const hits = findBannedPavilionMarketingTerms(String(hay));
-    if (!hits.length) return pass8();
+    if (!hits.length) return pass9();
     return {
       pass: false,
       measured: hits.map((h) => h.term).join(", "),
@@ -6110,18 +6741,18 @@ var channelAllowedCheck = {
   run(input) {
     var _a2;
     const allowed = (_a2 = input.brand) == null ? void 0 : _a2.allowedChannels;
-    if (!(allowed == null ? void 0 : allowed.length)) return pass8("Every channel allowed.");
+    if (!(allowed == null ? void 0 : allowed.length)) return pass9("Every channel allowed.");
     const ch2 = channelOf3(input.post);
     const ok = allowed.some((a) => (socialChannelOf(a) || a.toLowerCase()) === ch2);
-    if (ok) return pass8();
+    if (ok) return pass9();
     return { pass: false, measured: ch2, limit: allowed.join(", "), reason: `This brand does not post to ${ch2}.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The post goes to a channel this brand posts to.",
-  manualFix: "Cancel this post, or move its copy to a channel the brand uses.",
+  manualFix: "No manual step (Rob 12/7): the post moves to an allowed channel, then to the brand's primary channel; after that a system-fix card is filed for the fill or cadence that put it on this channel, and the post reruns once the fix ships.",
   ladder: [
     { label: "Move the post to an allowed channel with the same format", directives: [{ kind: "post", set: { retarget: "same-format" } }], blocker: "channel-or-brand-rule" },
     { label: "Move the post to the brand's primary channel", directives: [{ kind: "post", set: { retarget: "brand-primary" } }], blocker: "channel-or-brand-rule" },
-    { label: "Hold the post as by-hand only", directives: [{ kind: "post", set: { hold: "by-hand" } }], blocker: "channel-or-brand-rule" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "channel-or-brand-rule" }
   ]
 };
 var onePerDayCheck = {
@@ -6132,7 +6763,7 @@ var onePerDayCheck = {
   run(input) {
     var _a2;
     const at = input.post.scheduledAt;
-    if (!at) return pass8("Not scheduled yet.");
+    if (!at) return pass9("Not scheduled yet.");
     const tz = ((_a2 = input.brand) == null ? void 0 : _a2.timeZone) || "America/New_York";
     const day = dayIn(at, tz);
     const ch2 = channelOf3(input.post);
@@ -6140,7 +6771,7 @@ var onePerDayCheck = {
     const clash = (input.siblings || []).filter(
       (s) => Boolean(socialChannelDayClash([s], { id: input.post.id, channel: ch2, scheduledAt: at }, { timeZone: tz }))
     );
-    if (!clash.length) return pass8();
+    if (!clash.length) return pass9();
     return { pass: false, measured: clash.length + 1, limit: 1, reason: `${clash.length + 1} ${ch2}${fmt ? ` ${fmt}` : ""} posts on ${day}, limit 1 per channel per day.`, blocker: "channel-or-brand-rule" };
   },
   howToPass: "No other scheduled or published post on this channel on the same day (brand time zone).",
@@ -6163,7 +6794,7 @@ var publicPathCheck = {
   run(input) {
     var _a2, _b;
     const urls = [input.post.videoUrl, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass8("No media.");
+    if (!urls.length) return pass9("No media.");
     for (const url of urls) {
       if (!/^https:\/\//i.test(url)) return { pass: false, measured: url, limit: "https URL", reason: `Media ${url} is not on a public https URL.`, blocker: "missing-asset" };
       const unapproved = isUnapprovedVideoUrl(url);
@@ -6176,7 +6807,7 @@ var publicPathCheck = {
         return { pass: false, measured: status, limit: "2xx", reason: `Media ${url} answers HTTP ${status}, so the platform cannot fetch it.`, blocker: status === 401 || status === 403 ? "account-or-connection" : "missing-asset" };
       }
     }
-    return pass8();
+    return pass9();
   },
   howToPass: "Every image and video URL is public https and answers 200. A draft render under staff-video/unapproved/ may answer 401 before Approve (Approve moves it to staff-video/approved/); at publish it must be on the approved path and answer 200.",
   manualFix: "Approve the post again (it moves the video to the approved path), or re-upload the file from the Library.",
@@ -6204,7 +6835,7 @@ var publicFetchCheck = {
     var _a2, _b;
     const video = String(input.post.videoUrl || "").trim();
     const urls = [video, ...input.post.imageUrls || []].map((u) => String(u || "").trim()).filter(Boolean);
-    if (!urls.length) return pass8("No media.");
+    if (!urls.length) return pass9("No media.");
     const status = (_a2 = input.facts) == null ? void 0 : _a2.mediaStatus;
     if (!status) return skip6("Media not fetched.");
     const types = ((_b = input.facts) == null ? void 0 : _b.mediaContentType) || {};
@@ -6224,7 +6855,7 @@ var publicFetchCheck = {
         return { pass: false, measured: type || "(none)", limit: `${kind}/*`, reason: `Media ${url.slice(0, 160)} answers ${type || "no Content-Type"}, not ${kind}/*; the platform would reject it.`, blocker: "missing-asset" };
       }
     }
-    return measured ? pass8() : __spreadProps(__spreadValues({}, skip6("Media could not be reached (network); re-checked before send.")), { missingFact: true });
+    return measured ? pass9() : __spreadProps(__spreadValues({}, skip6("Media could not be reached (network); re-checked before send.")), { missingFact: true });
   },
   howToPass: "Every image and video URL answers an anonymous GET with 200 or 206 and an image/* or video/* Content-Type (no sign-in, no JSON error body).",
   manualFix: "Approve the render so the public copy exists (staff-video/approved/), or re-upload the file to public storage from the Library.",
@@ -6242,9 +6873,9 @@ var imageRequiredForFeedCheck = {
   appliesTo: { kinds: ["post-text", "image"] },
   run(input) {
     var _a2;
-    if (input.stage === "draft") return na5("Media is added after the draft.");
-    if (hasMedia(input.post)) return pass8();
-    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass8("Text-only is allowed here.");
+    if (input.stage === "draft") return na6("Media is added after the draft.");
+    if (hasMedia(input.post)) return pass9();
+    if (socialDeclaredMediaKind(input.post, input.brand) !== "image") return pass9("Text-only is allowed here.");
     const ch2 = channelOf3(input.post);
     const flagged = ((_a2 = input.post.aiMeta) == null ? void 0 : _a2.needsImage) === true;
     return {
@@ -6269,11 +6900,11 @@ var targetMatchesPostCheck = {
   title: "Preflight kind matches the post",
   appliesTo: { kinds: ALL5 },
   run(input) {
-    if (input.stage === "draft") return na5("Media is added after the draft.");
+    if (input.stage === "draft") return na6("Media is added after the draft.");
     const declared = socialDeclaredMediaKind(input.post, input.brand);
     const carried = String(input.post.videoUrl || "").trim() ? "video" : (input.post.imageUrls || []).some((u) => String(u || "").trim()) ? "image" : "post-text";
-    if (declared === "post-text" || declared === carried) return pass8();
-    if (declared === "image" && carried === "video") return pass8();
+    if (declared === "post-text" || declared === carried) return pass9();
+    if (declared === "image" && carried === "video") return pass9();
     return { pass: false, measured: carried, limit: declared, reason: `The post is a ${declared} post but carries ${carried === "post-text" ? "text only" : `a ${carried}`}.`, blocker: "missing-asset" };
   },
   howToPass: "A video post carries its video; an image post carries its image.",
@@ -6291,12 +6922,12 @@ var sharedVideoCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     const url = String(input.post.videoUrl || "").trim();
-    if (!url) return pass8("No video.");
+    if (!url) return pass9("No video.");
     const ch2 = channelOf3(input.post);
     const twins = (input.siblings || []).filter(
       (s) => s.id !== input.post.id && s.status !== "cancelled" && (socialChannelOf(s.channel) || s.channel) === ch2 && String(s.videoUrl || "").trim() === url
     );
-    if (!twins.length) return pass8();
+    if (!twins.length) return pass9();
     return { pass: false, measured: twins.length + 1, limit: 1, reason: `${twins.length + 1} ${ch2} posts use the same video file (${twins.map((t) => t.id).join(", ")} and this one).`, blocker: "source-material" };
   },
   howToPass: "Each post on a channel has its own video file.",
@@ -6314,10 +6945,10 @@ var shakeCheck = {
   appliesTo: { kinds: ["video"] },
   run(input) {
     var _a2;
-    if (!input.post.videoUrl) return pass8("No video.");
+    if (!input.post.videoUrl) return pass9("No video.");
     const s = (_a2 = input.facts) == null ? void 0 : _a2.videoShake;
     if (!s || !Number.isFinite(s.score)) return skip6("Shake not measured (no ffmpeg or the file could not be read).");
-    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass8();
+    if (s.score <= VIDEO_SHAKE_MAX_PX) return pass9();
     return { pass: false, measured: Math.round(s.score * 100) / 100, limit: VIDEO_SHAKE_MAX_PX, reason: `Frame jitter ${s.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX} px.`, blocker: "source-material" };
   },
   howToPass: `Frame jitter of ${VIDEO_SHAKE_MAX_PX} px or less, measured on the rendered file.`,
@@ -6335,7 +6966,7 @@ var renderVersionCheck = {
   // PLAT-946: a render mark. An owner upload was never rendered: "Not applicable: owner upload".
   appliesTo: { kinds: ["video"], sources: RENDER_SOURCES },
   run(input) {
-    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass8();
+    if (!socialVideoRenderOutdated({ videoUrl: input.post.videoUrl, aiMeta: input.post.aiMeta }, input.env)) return pass9();
     const have = socialRenderVersionOf(input.post.aiMeta, input.env);
     const want = currentSocialRenderVersion(input.env);
     return { pass: false, measured: have, limit: want, reason: `Video made with render version ${have}; the current version is ${want} (made before the latest render fix).`, blocker: "missing-asset" };
@@ -6399,7 +7030,7 @@ var channelAspectCheck = {
     var _a2;
     const errs = (_a2 = input.facts) == null ? void 0 : _a2.creativeErrors;
     if (!errs) return skip6("Media size not measured.");
-    if (!errs.length) return pass8();
+    if (!errs.length) return pass9();
     return { pass: false, measured: errs.length, limit: 0, reason: errs.map((e) => e.message).join(" "), blocker: "source-material" };
   },
   howToPass: "Each file is the exact size and aspect the channel needs (for example LinkedIn 1200x627, Instagram 1080x1350, Shorts 1080x1920) and within its file and duration caps.",
@@ -6415,9 +7046,9 @@ var thumbnailSizeCheck = {
   run(input) {
     var _a2, _b;
     const bytes = (_a2 = input.facts) == null ? void 0 : _a2.thumbnailBytes;
-    if ((bytes === null || bytes === void 0) && !String(((_b = input.post.aiMeta) == null ? void 0 : _b.thumbnailUrl) || "").trim()) return na5("No custom thumbnail on this post.");
+    if ((bytes === null || bytes === void 0) && !String(((_b = input.post.aiMeta) == null ? void 0 : _b.thumbnailUrl) || "").trim()) return na6("No custom thumbnail on this post.");
     if (bytes === null || bytes === void 0) return skip6("The thumbnail size could not be read.");
-    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass8();
+    if (bytes <= YOUTUBE_THUMBNAIL_MAX_BYTES) return pass9();
     const mb2 = (n) => `${(n / 1024 / 1024).toFixed(2)} MB`;
     return { pass: false, measured: mb2(bytes), limit: "2 MB", reason: `The thumbnail is ${mb2(bytes)}, YouTube's limit is 2 MB.`, blocker: "source-material" };
   },
@@ -6453,9 +7084,9 @@ var brandFitCheck = {
   run(input) {
     const b = input.brand;
     const key = String((b == null ? void 0 : b.brandKey) || "").toLowerCase();
-    if (!key || !FLEET_BRAND_FIT[key]) return pass8("No brand-fit rules for this desk.");
+    if (!key || !FLEET_BRAND_FIT[key]) return pass9("No brand-fit rules for this desk.");
     const hits = findOffBrandTerms(readerText2(input.post), { brandKey: key, ownTerms: b == null ? void 0 : b.brandOwnTerms, otherBrands: b == null ? void 0 : b.brandOtherBrands });
-    if (!hits.length) return pass8();
+    if (!hits.length) return pass9();
     const label = FLEET_BRAND_FIT[key].label;
     return {
       pass: false,
@@ -6480,10 +7111,10 @@ var instagramFramingCheck = {
   appliesTo: { kinds: ["image"], channels: ["instagram"] },
   run(input) {
     var _a2;
-    if (!isTextImagePost(input.post)) return pass8("Not an image post.");
+    if (!isTextImagePost(input.post)) return pass9("Not an image post.");
     const p = (_a2 = input.facts) == null ? void 0 : _a2.instagramFraming;
     if (p === null || p === void 0) return skip6("Framing not measured.");
-    if (!p) return pass8();
+    if (!p) return pass9();
     return { pass: false, measured: "clipped", limit: "framed on the 1080x1350 canvas", reason: p, blocker: "source-material" };
   },
   howToPass: "A Staff screenshot on Instagram is framed whole on the 1080x1350 (4:5) brand canvas, so no edge of the screen is cut off.",
@@ -6502,16 +7133,16 @@ var publishPlatformIdCheck = {
   run(input) {
     var _a2;
     const proof = (_a2 = input.facts) == null ? void 0 : _a2.publishProof;
-    if (!proof) return na5("Not published yet.");
-    if (proof.ok) return pass8();
+    if (!proof) return na6("Not published yet.");
+    if (proof.ok) return pass9();
     return { pass: false, measured: "no post id or link", limit: "platform post id or live URL", reason: proof.reason || "The platform returned no post id.", blocker: "account-or-connection" };
   },
   howToPass: "The publish response (direct, or Buffer's sent post) carries the platform's own post id or a live link, and Staff stores it on the post.",
-  manualFix: "Open the channel and look for the post. If it is live, use Mark posted with its link; if it is not, fix the account and publish again (never twice: check the channel first).",
+  manualFix: "No manual step (Rob 12/7): the post is read back from the platform, then the channel is searched; after that it is never sent again, a system-fix card is filed for the read-back, and the post reruns once the fix ships.",
   ladder: [
     { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
     { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
-    { label: "Hold the post as Not verified for a person to check the channel (no second send)", directives: [{ kind: "publish", set: { hold: "unverified" } }], blocker: "account-or-connection" }
+    { label: "Automatic fixes used: keep it from a second send (Not verified), file a system-fix card for the read-back; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "publish", set: { hold: "unverified" } }, { kind: "post", set: { systemFix: true } }], blocker: "account-or-connection" }
   ]
 };
 var publishNoDuplicateCheck = {
@@ -6522,8 +7153,8 @@ var publishNoDuplicateCheck = {
   run(input) {
     var _a2;
     const guard = (_a2 = input.facts) == null ? void 0 : _a2.republishGuard;
-    if (!guard) return na5("Not a republish.");
-    if (guard.ok) return pass8();
+    if (!guard) return na6("Not a republish.");
+    if (guard.ok) return pass9();
     return {
       pass: false,
       measured: "live copy or upload in doubt",
@@ -6533,11 +7164,11 @@ var publishNoDuplicateCheck = {
     };
   },
   howToPass: "Republish only a network with no platform post id, no live link and no upload in doubt. When the post is already live, record its link on the post (Mark posted, or the repair script) instead of sending it again.",
-  manualFix: "Open the live link (or the channel) and confirm the post. If it is live, record its link so Staff shows Published. Only if the platform has no copy, clear the stale id with a person and then republish.",
+  manualFix: "No manual step (Rob 12/7): the post is read back from the platform, then the channel is searched; after that it is never sent again, a system-fix card is filed for the read-back, and the post reruns once the fix ships.",
   ladder: [
     { label: "Read the post back from the platform or Buffer to get its id and link", directives: [{ kind: "publish", set: { readBack: "platform" } }], blocker: "account-or-connection" },
     { label: "Search the channel's recent posts for this caption and time", directives: [{ kind: "publish", set: { readBack: "channel-search" } }], blocker: "account-or-connection" },
-    { label: "Hold the post for a person to record the live link (no second send)", directives: [{ kind: "publish", set: { hold: "live-copy" } }], blocker: "account-or-connection" }
+    { label: "Automatic fixes used: keep it from a second send (no live link yet), file a system-fix card for the read-back; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "publish", set: { hold: "live-copy" } }, { kind: "post", set: { systemFix: true } }], blocker: "account-or-connection" }
   ]
 };
 var codeFixKeepsBodyCheck = {
@@ -6548,19 +7179,19 @@ var codeFixKeepsBodyCheck = {
   run(input) {
     var _a2, _b;
     const before = (_a2 = input.facts) == null ? void 0 : _a2.storedBody;
-    if (typeof before !== "string") return na5("No stored body given (not a code fix).");
+    if (typeof before !== "string") return na6("No stored body given (not a code fix).");
     const problem = socialCodeFixBodyProblem(String(input.post.channel || ""), before, String(input.post.caption || ""), {
       allowSentenceDrops: ((_b = input.facts) == null ? void 0 : _b.sentenceDropApplied) === true
     });
-    if (!problem) return pass8();
+    if (!problem) return pass9();
     return { pass: false, measured: String(input.post.caption || "").length, limit: before.length, reason: problem, blocker: "channel-or-brand-rule" };
   },
   howToPass: "The body is as long as it was, or cut only to the channel's caption limit; hashtags stay on every channel except Google Business. A YouTube title fix changes only the title.",
-  manualFix: "Open the post, put the body back as it was (the post event has the before text), set the title in its own box, then preflight again.",
+  manualFix: "No manual step (Rob 12/7): the stored body is put back (the title fix kept), then the writer rewrites with the channel rules; after that a system-fix card is filed for the code fix that changed the body and the post reruns once the fix ships.",
   ladder: [
     { label: "Put the stored body back (keep the title fix)", directives: [{ kind: "text", set: { restoreBody: true } }], blocker: "channel-or-brand-rule" },
     { label: "Rewrite the copy with the channel rules in the prompt", directives: [{ kind: "text", set: { rewrite: "channel-rules" } }], blocker: "missing-generator-option" },
-    { label: "Hold the post for a person to restore the body", directives: [{ kind: "post", set: { hold: "body-restore" } }], blocker: "channel-or-brand-rule" }
+    { label: "Automatic fixes used: file a system-fix card; the post reruns through the pipeline after the fix ships (never held for a person)", directives: [{ kind: "post", set: { systemFix: true } }], blocker: "channel-or-brand-rule" }
   ]
 };
 var SOCIAL_PREFLIGHT_CHECKS_BASE = [
@@ -6591,8 +7222,11 @@ var SOCIAL_PREFLIGHT_CHECKS_BASE = [
   ...CONTENT_PREFLIGHT_CHECKS,
   // PLAT-932: SEO / GEO copy checks (hashtag count and bans, brand name, keyword, jargon, links, bullets, Shorts tags, YouTube description).
   ...SEO_PREFLIGHT_CHECKS,
-  // PLAT-860: Shorts run 25 s or more, at 2.8 words a second or slower, with readable scenes.
+  // PLAT-860: Shorts run 25 s or more with readable scenes; PLAT-876 S2: the voice inside its pace band.
   ...PACE_PREFLIGHT_CHECKS,
+  // PLAT-876 S2: every video carries a voiceover (measured), and no caption repeats a queued post.
+  voicePresentCheck,
+  duplicateCaptionCheck,
   // PLAT-931 / PLAT-929: brand palette and screenshot readability on the rendered image.
   ...VISUAL_PREFLIGHT_CHECKS,
   // PLAT-866: the AuraFlux customer-production video standard, at Approve for new drafts.
@@ -6857,9 +7491,11 @@ var CHANNEL_SPEC_SHORT_PACE = {
   scriptWords: __spreadValues({}, SHORT_SCRIPT_WORDS),
   targetSeconds: __spreadValues({}, SHORT_TARGET_SECONDS),
   minSeconds: SHORT_MIN_SECONDS,
-  maxWordsPerSecond: SHORT_MAX_WORDS_PER_SECOND,
+  // PLAT-876 S2: the short-form band's ceiling (no flat 2.8); the post's own band is in paceBands.
+  maxWordsPerSecond: PACE_FORMAT_BANDS.short.max,
   minSceneSeconds: SHORT_MIN_SCENE_SECONDS,
-  speed: 1
+  speed: 1,
+  paceBands: { short: __spreadValues({}, PACE_FORMAT_BANDS.short), long: __spreadValues({}, PACE_FORMAT_BANDS.long), content: PACE_CONTENT_BANDS, hookMaxWps: PACE_HOOK_MAX_WPS, hookSeconds: PACE_HOOK_SECONDS }
 };
 var VIDEO_FORMATS2 = /* @__PURE__ */ new Set(["short", "reel", "video"]);
 var YOUTUBE_THUMBNAIL_MAX_BYTES2 = 2 * 1024 * 1024;
@@ -6876,7 +7512,7 @@ function aspectOf(size) {
   return w > 50 || h > 50 ? `${(size.width / size.height).toFixed(2)}:1` : `${w}:${h}`;
 }
 function resolveChannelSpec(brand, input) {
-  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
   const channel = ch(input.channel);
   const rule = SOCIAL_CHANNEL_RULES[channel];
   const format = ch(input.format || "") || (channel === "youtube" || channel === "tiktok" ? "short" : "feed");
@@ -6919,13 +7555,18 @@ function resolveChannelSpec(brand, input) {
       matchCaption: true,
       brandPalette: [...brand.palette || []],
       screenshotMinFeedTextPx: SCREENSHOT_MIN_FEED_TEXT_PX,
+      screenshotInFrame: true,
+      demoScreenshots: { names: [...((_j = brand.demoScreenshots) == null ? void 0 : _j.names) || []], domains: [...((_k = brand.demoScreenshots) == null ? void 0 : _k.domains) || []] },
+      noBannedNames: true,
+      noPeople: true,
+      allowedPeople: [...brand.allowedPeople || []],
       ownVideoFile: true,
       maxShakePx: VIDEO_SHAKE_MAX_PX,
       afVideoStandard: true
     },
     text: {
-      maxChars: channel === "youtube" ? (_j = rule == null ? void 0 : rule.captionMax) != null ? _j : 5e3 : feed.maxChars,
-      titleMax: channel === "youtube" ? (_k = rule == null ? void 0 : rule.titleMax) != null ? _k : 70 : null,
+      maxChars: channel === "youtube" ? (_l = rule == null ? void 0 : rule.captionMax) != null ? _l : 5e3 : feed.maxChars,
+      titleMax: channel === "youtube" ? (_m = rule == null ? void 0 : rule.titleMax) != null ? _m : 70 : null,
       titleRequired: channel === "youtube",
       descriptionRequired: channel === "youtube",
       maxHashtags,
@@ -6935,10 +7576,10 @@ function resolveChannelSpec(brand, input) {
       link: feed.link,
       utmRequired: Boolean(brand.requireUtm),
       bannedWords: [...brand.bannedWords || []],
-      customerLanguage: { noCannedHook: true, openingSubstance: true, noCatalogCopy: true },
+      customerLanguage: { noCannedHook: true, openingSubstance: true, noCatalogCopy: true, openingStatement: true, noBrokenCopy: true },
       brandWords: (brand.wordRules || []).map((r) => ({ word: r.word, maxPerPost: 1, maxShare: r.maxShare, prompt: r.prompt, avoid: [...r.avoid || []] })),
-      marketingBan: (_l = brand.marketingBan) != null ? _l : null,
-      brandKey: (_m = brand.brandKey) != null ? _m : null,
+      marketingBan: (_n = brand.marketingBan) != null ? _n : null,
+      brandKey: (_o = brand.brandKey) != null ? _o : null,
       otherBrands: brand.brandOtherBrands || [],
       productFacts: [...brand.productFacts || []],
       comingSoon: (brand.comingSoonClaims || []).map((c) => c.feature).filter(Boolean),
@@ -6955,7 +7596,7 @@ function resolveChannelSpec(brand, input) {
       bulletsOnLines: true,
       youtubeDescription: channel === "youtube" ? { minWords: YOUTUBE_DESCRIPTION_MIN_WORDS, chapters: true, minTagsWhenStored: YOUTUBE_LONG_MIN_TAGS } : null
     },
-    voice: { voiceIds: [CHANNEL_SPEC_VOICE_ID, ...(brand.voiceIds || []).filter((v) => v && v !== CHANNEL_SPEC_VOICE_ID)], renderVersion: SOCIAL_VIDEO_RENDER_VERSION, shortPace: CHANNEL_SPEC_SHORT_PACE },
+    voice: { voiceIds: [CHANNEL_SPEC_VOICE_ID, ...(brand.voiceIds || []).filter((v) => v && v !== CHANNEL_SPEC_VOICE_ID)], renderVersion: SOCIAL_VIDEO_RENDER_VERSION, shortPace: CHANNEL_SPEC_SHORT_PACE, voiceoverRequired: true },
     repetition: {
       avoidIdeas,
       avoidAssets,
@@ -6963,7 +7604,8 @@ function resolveChannelSpec(brand, input) {
       videoAllTime: true,
       recycleMinDays: RECYCLE_MIN_DAYS,
       onePerChannelPerDay: true,
-      timeZone: brand.timeZone || "America/New_York"
+      timeZone: brand.timeZone || "America/New_York",
+      noQueuedDuplicateCaption: true
     },
     publish: { allowed: !brand.allowedChannels || brand.allowedChannels.map(ch).includes(channel), proofRequired: true, noDuplicate: true },
     preflightBrand: brand
@@ -7422,7 +8064,7 @@ async function socialPostChecklist(input) {
     }
   }
   const rows = buildPreflightChecklist({ catalog: [...socialPreflightCatalog(), ...input.extraCatalog || []], kind, channel, record, recordStale, live });
-  const note = recordStale ? "Changed since the last preflight: showing a live check here. Approve runs the full preflight again." : !record && live ? "No preflight on this post yet: showing a live check here. Approve runs the full preflight." : (record == null ? void 0 : record.override) ? `Passed review by ${record.override.by}: ${record.override.reason}` : "";
+  const note = recordStale ? "Changed since the last preflight: showing a live check here. Approve runs the full preflight again." : !record && live ? "No preflight on this post yet: showing a live check here. Approve runs the full preflight." : "";
   return { kind, channel, rows, record, recordStale, note, assetOrigin: socialAssetOrigin(post) };
 }
 function isStale(record, post) {
@@ -7498,53 +8140,86 @@ function socialWriteRequirements(input) {
 }
 var FIX_FIELDS = ["caption", "title", "linkUrl", "imageUrls", "videoUrl", "scheduledAt", "format", "aiMeta"];
 async function socialFixGaps(input) {
-  var _a2, _b, _c;
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
   const stage = input.stage || "approve";
   const brand = __spreadProps(__spreadValues({}, input.brand || {}), { requireImageVision: false });
   const hooks = input.hooks || {};
   const registry2 = socialPreflightRegistry();
   const original = withAbsoluteMedia(__spreadProps(__spreadValues({}, input.post), { channel: chOf(input.post.channel) }), input.origin);
   let post = __spreadProps(__spreadValues({}, original), { imageUrls: [...original.imageUrls || []] });
+  const stamped = ((_a2 = input.facts) == null ? void 0 : _a2.videoTiming) === void 0 ? stampedVideoTiming(post) : null;
+  let facts = stamped ? __spreadProps(__spreadValues({}, input.facts || {}), { videoTiming: stamped }) : input.facts;
   const evalNow = async () => {
     const kind = socialPreflightKind(post, stage, brand);
-    const res = await evaluatePreflightChecks(registry2, { post, stage, brand, siblings: input.siblings }, { kind, channel: chOf(post.channel) });
+    const res = await evaluatePreflightChecks(registry2, __spreadValues({ post, stage, brand, siblings: input.siblings }, facts ? { facts } : {}), { kind, channel: chOf(post.channel) });
     return Object.entries(res).filter(([id, r]) => {
       var _a3;
       return !r.pass && !r.skipped && (!((_a3 = input.only) == null ? void 0 : _a3.length) || input.only.includes(id)) && (input.brand || !SOCIAL_BRAND_RULE_CHECKS.includes(id));
     });
   };
+  const isRevoice = (d2) => d2.kind === "video" && d2.set.regenerate === "script";
+  let revoices = 0;
   const start = await evalNow();
   const failing0 = new Set(start.map(([id]) => id));
   const nextStep = /* @__PURE__ */ new Map();
   const applied = [];
+  const causeAttempts = [];
   let failing = start;
   for (let round2 = 0; round2 < 3 && failing.length; round2++) {
     const directives = [];
+    const tried = /* @__PURE__ */ new Map();
     for (const [id] of failing) {
       const check = registry2.get(id);
       if (!check) continue;
-      let k = (_a2 = nextStep.get(id)) != null ? _a2 : 0;
+      let k = (_b = nextStep.get(id)) != null ? _b : 0;
       while (k < check.ladder.length) {
         const step2 = check.ladder[k];
         k++;
-        const ok = step2.directives.every((d2) => d2.kind !== "publish" && !(d2.kind === "thumbnail" && !hooks.fixThumbnail && !hooks.storeThumbnail) && !socialDirectiveSupport(d2, hooks));
+        const ok = step2.directives.every(
+          (d2) => d2.kind !== "publish" && !(d2.kind === "thumbnail" && !hooks.fixThumbnail && !hooks.storeThumbnail) && !(isRevoice(d2) && revoices >= 1) && !socialDirectiveSupport(d2, hooks, post, { brand, facts })
+        );
         if (ok) {
           directives.push(...step2.directives);
+          tried.set(id, `Step ${k}: ${step2.label}`);
           break;
         }
       }
       nextStep.set(id, k);
     }
     if (!directives.length) break;
-    const out = await applySocialDirectives({ post, stage, brand, siblings: input.siblings }, directives, hooks);
+    const before = new Map(failing);
+    const out = await applySocialDirectives(__spreadValues({ post, stage, brand, siblings: input.siblings }, facts ? { facts } : {}), directives, hooks);
+    if (directives.some(isRevoice) && !out.unsupported.some((u) => isRevoice(u.directive))) revoices += 1;
+    if (out.post.videoUrl !== post.videoUrl && (facts == null ? void 0 : facts.videoTiming)) {
+      const t = stampedVideoTiming(out.post);
+      facts = __spreadProps(__spreadValues({}, facts), { videoTiming: t != null ? t : void 0 });
+    }
     post = out.post;
     for (const a of out.applied) if (!applied.includes(a)) applied.push(a);
     failing = await evalNow();
+    const after = new Map(failing);
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    for (const [id, changed] of tried) {
+      const was = before.get(id);
+      const still2 = after.get(id);
+      const check = registry2.get(id);
+      causeAttempts.push(__spreadValues({
+        checkId: id,
+        title: (check == null ? void 0 : check.title) || id,
+        version: check == null ? void 0 : check.version,
+        via: "fix-gaps",
+        n: round2 + 1,
+        at,
+        changed,
+        passed: !still2,
+        failure: { measured: (_c = was == null ? void 0 : was.measured) != null ? _c : null, limit: (_d = was == null ? void 0 : was.limit) != null ? _d : null, reason: (was == null ? void 0 : was.reason) || "", blocker: (_f = (_e = was == null ? void 0 : was.blocker) != null ? _e : check == null ? void 0 : check.ladder[0].blocker) != null ? _f : "unknown" }
+      }, still2 ? { measured: (_g = still2.measured) != null ? _g : null, reason: still2.reason } : {}));
+    }
   }
   const still = new Set(failing.map(([id]) => id));
   const changes = {};
   for (const f of FIX_FIELDS) {
-    if (JSON.stringify((_b = post[f]) != null ? _b : null) !== JSON.stringify((_c = original[f]) != null ? _c : null)) changes[f] = post[f];
+    if (JSON.stringify((_h = post[f]) != null ? _h : null) !== JSON.stringify((_i = original[f]) != null ? _i : null)) changes[f] = post[f];
   }
   return {
     post,
@@ -7554,7 +8229,8 @@ async function socialFixGaps(input) {
       var _a3, _b2;
       return { id, title: ((_a3 = registry2.get(id)) == null ? void 0 : _a3.title) || id, reason: r.reason, howToPass: ((_b2 = registry2.get(id)) == null ? void 0 : _b2.howToPass) || "" };
     }),
-    changes
+    changes,
+    causeAttempts
   };
 }
 // Annotate the CommonJS export names for ESM import in node:

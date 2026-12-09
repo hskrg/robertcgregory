@@ -8,7 +8,7 @@ import {
   memoryWritingJobsDb,
   newsletterBrandRules,
   newsletterPreflightRegistry,
-  overridePreflight,
+  preflightHash,
   preflightNow,
   probeWritingImages,
   probeWritingLinks,
@@ -16,11 +16,12 @@ import {
   readWritingJob,
   runWritingJobs,
   waitingWritingJobs,
+  writingCauseInputs,
   writingJobsReady,
   writingOrigin,
   writingPreflightFingerprint,
   writingRewriteLines
-} from "./chunk-WOUJI5OK.js";
+} from "./chunk-ZOB454UO.js";
 import {
   DRIP_COPY_ROLES,
   DRIP_COPY_SYSTEM_PROMPT,
@@ -672,6 +673,26 @@ function formatStepLabel(progress) {
 }
 
 // src/preflight.ts
+var NEWSLETTER_PACKAGE_VERSION = "1.2.14";
+function newsletterCopyGenerator() {
+  return {
+    fn: "generateDripCopy",
+    pkg: "@hskrg/newsletter",
+    version: NEWSLETTER_PACKAGE_VERSION,
+    template: "drip-copy",
+    promptHash: preflightHash(DRIP_COPY_SYSTEM_PROMPT).slice(0, 16)
+  };
+}
+function newsletterCauseContext(itemId, cause) {
+  return {
+    desk: "Newsletter",
+    brand: cause == null ? void 0 : cause.brand,
+    workspace: cause == null ? void 0 : cause.workspace,
+    itemId,
+    generator: (cause == null ? void 0 : cause.generator) !== void 0 ? cause.generator : newsletterCopyGenerator(),
+    inputs: (i) => writingCauseInputs(i)
+  };
+}
 var sendHooks = {
   footer: (i) => {
     var _a, _b, _c;
@@ -683,6 +704,7 @@ var sendHooks = {
   }
 };
 async function gateNewsletterSend(input, opts = {}) {
+  var _a;
   const registry = newsletterPreflightRegistry();
   const start = {
     stage: "send",
@@ -699,7 +721,9 @@ async function gateNewsletterSend(input, opts = {}) {
     apply: (i, d, f, n) => applyWritingDirectives(i, d, f, sendHooks, n),
     fingerprint: (i) => writingPreflightFingerprint(i.draft),
     stage: "send",
-    now: opts.now
+    now: opts.now,
+    cause: newsletterCauseContext(input.id, opts.cause),
+    previous: (_a = opts.previous) != null ? _a : null
   };
   const first = await preflightNow(__spreadProps(__spreadValues({}, common), { retry: false }));
   const recipientFail = first.record.review.filter((r) => WRITING_RECIPIENT_CHECKS.includes(r.checkId));
@@ -718,7 +742,7 @@ async function gateNewsletterSend(input, opts = {}) {
   };
 }
 async function preflightNewsletterCopy(opts) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f;
   const registry = newsletterPreflightRegistry();
   const records = [];
   const problems = [];
@@ -745,18 +769,16 @@ async function preflightNewsletterCopy(opts) {
       apply: (i, d, f, n) => applyWritingDirectives(i, d, f, hooks, n),
       fingerprint: (i) => writingPreflightFingerprint(i.draft),
       stage: "approve",
-      now: opts.now
+      now: opts.now,
+      cause: newsletterCauseContext(id, opts.cause),
+      previous: (_c = (_b = opts.previous) == null ? void 0 : _b.call(opts, step.stepIndex)) != null ? _c : null
     });
-    let record = out.record;
-    if (record.status === "needs_review" && opts.override) {
-      record = overridePreflight(record, { by: opts.override.by, reason: opts.override.reason, fingerprint: record.fingerprint, at: (_b = opts.now) == null ? void 0 : _b.call(opts) });
-      await announcePreflight(opts.notify, { id, title }, { event: "overridden", record, by: record.override.by, reason: record.override.reason });
-    }
+    const record = out.record;
     records.push({ stepIndex: step.stepIndex, record });
-    const next = out.input.draft.subject !== step.subject || out.input.draft.body !== step.body || ((_c = out.input.draft.html) != null ? _c : null) !== ((_d = step.bodyHtml) != null ? _d : null) ? __spreadValues(__spreadProps(__spreadValues({}, step), { subject: out.input.draft.subject, body: out.input.draft.body }), step.bodyHtml != null ? { bodyHtml: (_e = out.input.draft.html) != null ? _e : step.bodyHtml } : {}) : step;
+    const next = out.input.draft.subject !== step.subject || out.input.draft.body !== step.body || ((_d = out.input.draft.html) != null ? _d : null) !== ((_e = step.bodyHtml) != null ? _e : null) ? __spreadValues(__spreadProps(__spreadValues({}, step), { subject: out.input.draft.subject, body: out.input.draft.body }), step.bodyHtml != null ? { bodyHtml: (_f = out.input.draft.html) != null ? _f : step.bodyHtml } : {}) : step;
     if (next !== step) changed = true;
     steps.push(next);
-    if (record.status === "needs_review" && !record.override) {
+    if (record.status === "needs_review") {
       for (const r of record.review) problems.push(`Step ${step.stepIndex + 1}: ${r.whyFailed} How to pass: ${r.whatItTakes.criteria}`);
       if (opts.announceFailures !== false) await announcePreflight(opts.notify, { id, title }, { event: "failed", record });
     }
@@ -774,7 +796,7 @@ function parseNewsletterCopyItemId(id) {
 async function queueNewsletterWriterJobs(db, opts) {
   const out = [];
   for (const r of opts.result.records) {
-    if (r.record.status !== "needs_review" || r.record.override) continue;
+    if (r.record.status !== "needs_review") continue;
     const step = opts.result.steps.find((s) => s.stepIndex === r.stepIndex);
     if (!step) continue;
     const id = newsletterCopyItemId(opts.campaignId, r.stepIndex);
@@ -873,7 +895,7 @@ async function checkNewsletterAutoActivate(opts) {
   return { ok: true };
 }
 async function runNewsletterWriterJobs(db, ids, opts) {
-  var _a, _b;
+  var _a, _b, _c, _d, _e;
   const wrote = /* @__PURE__ */ new Set();
   const results = await runWritingJobs(db, ids, {
     registry: newsletterPreflightRegistry(),
@@ -891,7 +913,13 @@ async function runNewsletterWriterJobs(db, ids, opts) {
       return ok;
     },
     budgetMs: opts.budgetMs,
-    now: opts.now
+    now: opts.now,
+    cause: {
+      desk: "Newsletter",
+      brand: (_a = opts.cause) == null ? void 0 : _a.brand,
+      workspace: (_b = opts.cause) == null ? void 0 : _b.workspace,
+      generator: ((_c = opts.cause) == null ? void 0 : _c.generator) !== void 0 ? opts.cause.generator : newsletterCopyGenerator()
+    }
   });
   if (!opts.approve) return results;
   for (const [i, r] of results.entries()) {
@@ -900,7 +928,7 @@ async function runNewsletterWriterJobs(db, ids, opts) {
     try {
       const note = writerAutoApprovedNote(r.retries);
       if (!await opts.approve(__spreadProps(__spreadValues({}, at), { id: r.id, retries: r.retries, note }))) continue;
-      await appendWriterHistory(db, r.id, { at: ((_b = (_a = opts.now) == null ? void 0 : _a.call(opts)) != null ? _b : /* @__PURE__ */ new Date()).toISOString(), event: "auto-approved", note, retries: r.retries }).catch(
+      await appendWriterHistory(db, r.id, { at: ((_e = (_d = opts.now) == null ? void 0 : _d.call(opts)) != null ? _e : /* @__PURE__ */ new Date()).toISOString(), event: "auto-approved", note, retries: r.retries }).catch(
         (err) => console.error("[newsletter-writer] history write failed", r.id, err instanceof Error ? err.message.slice(0, 200) : err)
       );
       results[i] = __spreadProps(__spreadValues({}, r), { autoApproved: true, note: `${note}.` });
@@ -985,6 +1013,7 @@ export {
   DRIP_COPY_SYSTEM_PROMPT,
   INTERNAL_NURTURE_DOMAINS,
   MERGE_TAG_OPTIONS,
+  NEWSLETTER_PACKAGE_VERSION,
   NEWSLETTER_PREFLIGHT_TARGET,
   NEWSLETTER_WRITER_DESK,
   WRITING_JOBS_SQL,
@@ -1026,6 +1055,8 @@ export {
   memoryWritingJobsDb,
   newsletterBrandRules,
   newsletterCapAllows,
+  newsletterCauseContext,
+  newsletterCopyGenerator,
   newsletterCopyItemId,
   newsletterOpenUsageLine,
   newsletterPreflightRegistry,

@@ -410,13 +410,13 @@ var OUTREACH_SUBJECT_MAX = 78;
 function shortenOutreachSubject(subject, max = OUTREACH_SUBJECT_MAX) {
   let s = String(subject || "").trim();
   for (let guard = 0; guard < 6 && renderOutreachFallbacks(s).trim().length > max; guard++) {
-    let cut = -1;
+    let cut2 = -1;
     for (const m of s.matchAll(/\s+[\/|\-–—]\s+|[:,]\s+/g)) {
       const before = s.slice(0, m.index);
-      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut = m.index ?? -1;
+      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut2 = m.index ?? -1;
     }
-    if (cut < 12) return null;
-    s = s.slice(0, cut).trim();
+    if (cut2 < 12) return null;
+    s = s.slice(0, cut2).trim();
   }
   return renderOutreachFallbacks(s).trim().length > max ? null : s;
 }
@@ -730,7 +730,7 @@ function writingPreflightChecks(scope) {
       run(i) {
         const from = String(i.draft.fromName || i.compliance?.senderName || "").trim();
         if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
-        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: "an email address", limit: "a name, not an address", reason: "The sender name is an email address.", blocker: "missing-asset" };
         if (i.compliance?.requireFooter && !String(i.compliance.senderCompany || "").trim()) {
           return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
         }
@@ -1299,14 +1299,10 @@ function buildPreflightChecklist(input) {
       continue;
     }
     const f = fails.get(e.id);
-    if (fresh && ran.has(e.id) && !(record?.override && f)) {
+    if (fresh && ran.has(e.id)) {
       rows.push(
         f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }
       );
-      continue;
-    }
-    if (fresh && f && record?.override) {
-      rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
       continue;
     }
     const l = input.live?.[e.id];
@@ -1337,7 +1333,6 @@ function buildPreflightChecklist(input) {
       const title = f?.title || review?.title || id;
       const base = { id, version, title, group: preflightGroupOf({ id }) ?? "Brand voice", howToPass: review?.whatItTakes.criteria || (f ? f.reason : "A brand rule; passed preflight."), manualFix: review?.whatItTakes.manualFix || "", retries: preflightRetryHistory(record, id) };
       if (!fresh) rows.push({ ...base, state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: f?.measured ?? null, limit: f?.limit ?? null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." });
-      else if (f && record.override) rows.push({ ...base, state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` });
       else rows.push(f ? { ...base, state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason } : { ...base, state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." });
     }
   }
@@ -1374,9 +1369,11 @@ async function preflightFixGaps(opts) {
   const start = new Set(now.map(([id]) => id));
   const next = /* @__PURE__ */ new Map();
   const applied = [];
+  const causeAttempts = [];
   for (let round = 1; round <= (opts.rounds ?? 3) && now.length; round++) {
     const directives = [];
     const failures = [];
+    const tried = /* @__PURE__ */ new Map();
     for (const [id, r] of now) {
       const check = opts.registry.get(id);
       if (!check) continue;
@@ -1386,6 +1383,7 @@ async function preflightFixGaps(opts) {
         if (step3.directives.every(supported)) {
           directives.push(...step3.directives);
           applied.push(step3.label);
+          tried.set(id, `Step ${k}: ${step3.label}`);
           break;
         }
       }
@@ -1396,13 +1394,32 @@ async function preflightFixGaps(opts) {
     const out = await opts.apply(input, directives, failures, round);
     input = out.input;
     now = await failing();
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    const after = new Map(now);
+    for (const f of failures) {
+      if (!tried.has(f.checkId)) continue;
+      const still2 = after.get(f.checkId);
+      causeAttempts.push({
+        checkId: f.checkId,
+        title: f.title,
+        version: f.version,
+        via: "fix-gaps",
+        n: round,
+        at,
+        changed: tried.get(f.checkId),
+        passed: !still2,
+        failure: f,
+        ...still2 ? { measured: still2.measured ?? null, reason: still2.reason } : {}
+      });
+    }
   }
   const still = new Set(now.map(([id]) => id));
   return {
     input,
     applied: [...new Set(applied)],
     fixed: [...start].filter((id) => !still.has(id)),
-    remaining: now.map(([id, r]) => ({ id, title: opts.registry.get(id)?.title || id, reason: r.reason, howToPass: opts.registry.get(id)?.howToPass || "" }))
+    remaining: now.map(([id, r]) => ({ id, title: opts.registry.get(id)?.title || id, reason: r.reason, howToPass: opts.registry.get(id)?.howToPass || "" })),
+    causeAttempts
   };
 }
 function writingDirectiveSupported(d2, hooks = {}) {
@@ -1435,6 +1452,9 @@ async function writingFixGaps(opts) {
   for (const k of ["subject", "body", "fromName", "html"]) if ((after[k] ?? "") !== (before[k] ?? "")) changes[k] = after[k];
   return { ...out, changes };
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 
 // ../contracts/dist/chunk-ORMEWXMH.js
 var __defProp2 = Object.defineProperty;

@@ -2004,7 +2004,6 @@ function ensureBlogInternalLinkFloor(post, candidateUrls = []) {
 }
 
 // src/preflight-panel.tsx
-var import_react = require("react");
 var import_jsx_runtime = require("react/jsx-runtime");
 var BLOCKER = {
   "source-material": "source material",
@@ -2030,16 +2029,14 @@ function LinkWarnings({ summary }) {
 }
 function BlogPreflightBadge({ summary }) {
   if (!summary || summary.status === "none") return null;
-  const look = summary.status === "needs_review" ? summary.override ? ["bg-amber-50 text-amber-800", "Passed by owner override"] : ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
+  const look = summary.status === "needs_review" ? ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${look[0]}`, children: look[1] });
 }
 function BlogPreflightPanel({
   summary,
   busy,
-  onRun,
-  onOverride
+  onRun
 }) {
-  const [reason, setReason] = (0, import_react.useState)("");
   if (!summary || summary.status === "none") {
     return onRun ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3 text-xs", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Preflight" }),
@@ -2064,14 +2061,7 @@ function BlogPreflightPanel({
     ] });
   }
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-950", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "text-sm font-semibold", children: summary.override ? "Passed review by owner override" : `Needs review: preflight failed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}` }),
-    summary.override ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mt-1", children: [
-      summary.override.by,
-      " on ",
-      summary.override.at.slice(0, 10),
-      ": ",
-      summary.override.reason
-    ] }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "text-sm font-semibold", children: `Needs review: preflight failed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}` }),
     summary.stale ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1", children: "The post changed since this review. Run preflight again." }) : null,
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinkWarnings, { summary }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "mt-2 space-y-3", children: summary.review.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { className: "space-y-1", children: [
@@ -2114,33 +2104,7 @@ function BlogPreflightPanel({
         item.whatItTakes.manualFix ? ` Suggested fix: ${item.whatItTakes.manualFix}` : ""
       ] })
     ] }, item.checkId)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-3 flex flex-wrap items-end gap-2", children: [
-      onRun ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: onRun, className: "rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold disabled:opacity-50", children: "Run preflight again" }) : null,
-      onOverride && !summary.override ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex min-w-[16rem] flex-1 flex-wrap items-end gap-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "flex-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "block font-semibold", children: "Owner override: why this can pass" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            "input",
-            {
-              value: reason,
-              onChange: (e) => setReason(e.target.value),
-              placeholder: "Written reason (at least 10 characters)",
-              className: "mt-1 w-full rounded-lg border border-red-300 bg-white px-2 py-1.5"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-          "button",
-          {
-            type: "button",
-            disabled: busy || reason.trim().length < 10,
-            onClick: () => onOverride(reason.trim()),
-            className: "rounded-lg bg-red-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50",
-            children: "Pass with this reason"
-          }
-        )
-      ] }) : null
-    ] })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "mt-3 flex flex-wrap items-end gap-2", children: onRun ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: onRun, className: "rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold disabled:opacity-50", children: "Run preflight again" }) : null })
   ] });
 }
 
@@ -26621,7 +26585,7 @@ function blogReviewFacts(input) {
 }
 
 // src/staff.tsx
-var import_react5 = require("react");
+var import_react4 = require("react");
 
 // src/cadence.ts
 var BLOG_POSTING_WEEKDAY = 2;
@@ -26858,10 +26822,10 @@ function isBlogScheduled(post, now = /* @__PURE__ */ new Date()) {
 }
 
 // src/editor.tsx
-var import_react3 = require("react");
+var import_react2 = require("react");
 
 // ../preflight/dist/ui.js
-var import_react2 = require("react");
+var import_react = require("react");
 var import_jsx_runtime2 = require("react/jsx-runtime");
 var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
 function preflightChecklistSummary(rows) {
@@ -26911,7 +26875,7 @@ var STATE_LABEL = {
   not_applicable: "Skipped (does not apply)"
 };
 function Row({ row }) {
-  const [open2, setOpen] = (0, import_react2.useState)(row.state === "fail");
+  const [open2, setOpen] = (0, import_react.useState)(row.state === "fail");
   const mv = measuredVsLimit(row);
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("li", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white", "data-preflight-check": row.id, "data-state": row.state, children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
@@ -26964,9 +26928,9 @@ function Row({ row }) {
 function PreflightChecklist(props) {
   var _a3;
   const summary = preflightChecklistSummary(props.rows);
-  const [open2, setOpen] = (0, import_react2.useState)((_a3 = props.defaultOpen) != null ? _a3 : summary.failed > 0);
-  const [running, setRunning] = (0, import_react2.useState)(false);
-  const [fixing, setFixing] = (0, import_react2.useState)(false);
+  const [open2, setOpen] = (0, import_react.useState)((_a3 = props.defaultOpen) != null ? _a3 : summary.failed > 0);
+  const [running, setRunning] = (0, import_react.useState)(false);
+  const [fixing, setFixing] = (0, import_react.useState)(false);
   const groups = groupPreflightRows(props.rows);
   const tone = summary.failed ? "text-red-800" : summary.pending ? "text-amber-900" : "text-emerald-800";
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
@@ -27370,6 +27334,9 @@ function preflightGroupOf(check) {
   for (const [re2, g] of GROUP_BY_PREFIX) if (re2.test(check.id)) return g;
   return null;
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 
 // src/preflight.ts
 var FIX_GAPS = { kind: "text", set: { repair: "fix-gaps" } };
@@ -27686,10 +27653,10 @@ var blogBrokenLinksCheck = {
     regenerateStep
   ]
 };
-var STOP = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
+var STOP2 = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
 function topicWords(text10) {
   return new Set(
-    String(text10 || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w))
+    String(text10 || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP2.has(w))
   );
 }
 function overlap(a, b) {
@@ -27867,13 +27834,13 @@ function MarkdownEditor({
   onChange,
   id = "blog-body-markdown"
 }) {
-  const box = (0, import_react3.useRef)(null);
+  const box = (0, import_react2.useRef)(null);
   const lines = Math.max(12, value.split("\n").length);
   const opening2 = blogOpeningText(value);
   const openingWords = opening2 ? opening2.split(/\s+/).length : 0;
   const openingLong = openingWords > 150;
   const openingLineCount = openingLong ? (value.match(/^##(?!#)[ \t]+/m) ? value.slice(0, value.search(/^##(?!#)[ \t]+/m)) : value).split("\n").length : 0;
-  (0, import_react3.useEffect)(() => {
+  (0, import_react2.useEffect)(() => {
     const el = box.current;
     if (!el) return;
     el.style.height = "auto";
@@ -27971,7 +27938,7 @@ function RuleCard({ checks: checks2, onFixGaps, busy }) {
 }
 
 // src/slot-picker.tsx
-var import_react4 = require("react");
+var import_react3 = require("react");
 var import_jsx_runtime4 = require("react/jsx-runtime");
 function BlogCadenceSlotPicker({
   value,
@@ -27980,17 +27947,17 @@ function BlogCadenceSlotPicker({
   excludeId
 }) {
   var _a3;
-  const open2 = (0, import_react4.useMemo)(
+  const open2 = (0, import_react3.useMemo)(
     // PLAT-656: today's Tuesday stays on offer when its week is open (a held post's own slot).
     () => openBlogCadenceSlots(posts, { excludeId, keepLocal: value || void 0, includeToday: true }),
     [posts, excludeId, value]
   );
-  const bookedLabels = (0, import_react4.useMemo)(() => {
+  const bookedLabels = (0, import_react3.useMemo)(() => {
     const horizon = new Set(listBlogCadenceSlots(16).map((s2) => s2.weekKey));
     const keys2 = [...occupiedBlogWeekKeys(posts, { excludeId })].filter((key2) => horizon.has(key2)).sort();
     return keys2.map((key2) => key2.replace("-W", " week "));
   }, [posts, excludeId]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react3.useEffect)(() => {
     if (!open2.length) return;
     if (value && open2.some((s2) => s2.value === value)) return;
     onChange(pickBlogCadenceSlot(posts, { excludeId, keepLocal: value || null }));
@@ -28453,7 +28420,6 @@ function BlogWorkspace({
   onChooseGallery,
   preflight,
   onRunPreflight,
-  onOverridePreflight,
   postPath
 }) {
   const ready = checks2.every((check) => check.ok);
@@ -28722,7 +28688,7 @@ function BlogWorkspace({
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(RuleCard, { checks: checks2, busy: busy || fixing, onFixGaps: onFixGaps && !ready ? onFixGaps : void 0 }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(BlogPreflightPanel, { summary: preflight, busy, onRun: onRunPreflight, onOverride: onOverridePreflight }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(BlogPreflightPanel, { summary: preflight, busy, onRun: onRunPreflight }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
             "button",
@@ -28836,8 +28802,8 @@ function BlogGalleryModal({
   onClose,
   onPick
 }) {
-  const [group, setGroup] = (0, import_react5.useState)("all");
-  (0, import_react5.useEffect)(() => {
+  const [group, setGroup] = (0, import_react4.useState)("all");
+  (0, import_react4.useEffect)(() => {
     if (!open2) return;
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
@@ -28929,46 +28895,45 @@ function BlogStaff({
   attachGalleryImage,
   canFixGaps,
   canRunPreflight,
-  canOverridePreflight,
   canWriteDraft,
   fillCalendar,
   pillars,
   postPath = defaultBlogPostPath
 }) {
   var _a3, _b2, _c2;
-  const [posts, setPosts] = (0, import_react5.useState)([]);
-  const [runs, setRuns] = (0, import_react5.useState)([]);
-  const [clusters, setClusters] = (0, import_react5.useState)([]);
-  const [loading, setLoading] = (0, import_react5.useState)(true);
-  const [busy, setBusy] = (0, import_react5.useState)(false);
-  const [fixing, setFixing] = (0, import_react5.useState)(false);
-  const [writingDraft, setWritingDraft] = (0, import_react5.useState)(false);
-  const [fillingCalendar, setFillingCalendar] = (0, import_react5.useState)(false);
-  const [fixingAllGaps, setFixingAllGaps] = (0, import_react5.useState)(false);
-  const [status, setStatus] = (0, import_react5.useState)("");
-  const [editing, setEditing] = (0, import_react5.useState)(null);
-  const [slugTouched, setSlugTouched] = (0, import_react5.useState)(false);
-  const [form, setForm] = (0, import_react5.useState)(EMPTY_FORM);
-  const [openedForm, setOpenedForm] = (0, import_react5.useState)(EMPTY_FORM);
-  const [reviewing, setReviewing] = (0, import_react5.useState)(null);
-  const [writing, setWriting] = (0, import_react5.useState)(false);
-  const [sideBySide, setSideBySide] = (0, import_react5.useState)(true);
-  const [scheduling, setScheduling] = (0, import_react5.useState)(null);
-  const [previewLook, setPreviewLook] = (0, import_react5.useState)("staff");
-  const [galleryFor, setGalleryFor] = (0, import_react5.useState)(null);
-  const [galleryItems, setGalleryItems] = (0, import_react5.useState)([]);
-  const [galleryNotice, setGalleryNotice] = (0, import_react5.useState)(void 0);
-  const [galleryLoading, setGalleryLoading] = (0, import_react5.useState)(false);
-  const workspaceRef = (0, import_react5.useRef)(null);
-  (0, import_react5.useEffect)(() => {
+  const [posts, setPosts] = (0, import_react4.useState)([]);
+  const [runs, setRuns] = (0, import_react4.useState)([]);
+  const [clusters, setClusters] = (0, import_react4.useState)([]);
+  const [loading, setLoading] = (0, import_react4.useState)(true);
+  const [busy, setBusy] = (0, import_react4.useState)(false);
+  const [fixing, setFixing] = (0, import_react4.useState)(false);
+  const [writingDraft, setWritingDraft] = (0, import_react4.useState)(false);
+  const [fillingCalendar, setFillingCalendar] = (0, import_react4.useState)(false);
+  const [fixingAllGaps, setFixingAllGaps] = (0, import_react4.useState)(false);
+  const [status, setStatus] = (0, import_react4.useState)("");
+  const [editing, setEditing] = (0, import_react4.useState)(null);
+  const [slugTouched, setSlugTouched] = (0, import_react4.useState)(false);
+  const [form, setForm] = (0, import_react4.useState)(EMPTY_FORM);
+  const [openedForm, setOpenedForm] = (0, import_react4.useState)(EMPTY_FORM);
+  const [reviewing, setReviewing] = (0, import_react4.useState)(null);
+  const [writing, setWriting] = (0, import_react4.useState)(false);
+  const [sideBySide, setSideBySide] = (0, import_react4.useState)(true);
+  const [scheduling, setScheduling] = (0, import_react4.useState)(null);
+  const [previewLook, setPreviewLook] = (0, import_react4.useState)("staff");
+  const [galleryFor, setGalleryFor] = (0, import_react4.useState)(null);
+  const [galleryItems, setGalleryItems] = (0, import_react4.useState)([]);
+  const [galleryNotice, setGalleryNotice] = (0, import_react4.useState)(void 0);
+  const [galleryLoading, setGalleryLoading] = (0, import_react4.useState)(false);
+  const workspaceRef = (0, import_react4.useRef)(null);
+  (0, import_react4.useEffect)(() => {
     var _a4;
     if (writing) (_a4 = workspaceRef.current) == null ? void 0 : _a4.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [writing]);
   const draftKey = `${DRAFT_KEY_PREFIX}${endpoint}:${(_a3 = editing == null ? void 0 : editing.id) != null ? _a3 : "new"}`;
   const openKey = `${OPEN_KEY_PREFIX}${endpoint}`;
-  const restoredOpenRef = (0, import_react5.useRef)(false);
+  const restoredOpenRef = (0, import_react4.useRef)(false);
   const dirty = writing && JSON.stringify(form) !== JSON.stringify(openedForm);
-  (0, import_react5.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!writing) return;
     if (!dirty) {
       try {
@@ -28986,7 +28951,7 @@ function BlogStaff({
     }, 400);
     return () => window.clearTimeout(timer);
   }, [form, slugTouched, writing, dirty, draftKey]);
-  (0, import_react5.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!dirty) return;
     const warn = (event) => {
       event.preventDefault();
@@ -29012,7 +28977,7 @@ function BlogStaff({
     if (!dirty) return true;
     return await confirmInPage("You have edits that are not saved. Throw them away?");
   }
-  const load = (0, import_react5.useCallback)(async () => {
+  const load = (0, import_react4.useCallback)(async () => {
     var _a4, _b3, _c3, _d2;
     setLoading(true);
     try {
@@ -29035,10 +29000,10 @@ function BlogStaff({
       setLoading(false);
     }
   }, [endpoint, fetcher]);
-  (0, import_react5.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     void load();
   }, [load]);
-  (0, import_react5.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (restoredOpenRef.current || loading || writing) return;
     restoredOpenRef.current = true;
     const urlState = readBlogUrlState();
@@ -29065,7 +29030,7 @@ function BlogStaff({
     const post = posts.find((item) => item.id === openId);
     if (post) startEdit(post);
   }, [loading, posts, writing, openKey]);
-  (0, import_react5.useEffect)(() => {
+  (0, import_react4.useEffect)(() => {
     if (!restoredOpenRef.current) return;
     if (writing) {
       writeBlogUrlState({ post: editing ? editing.slug || editing.id : "new", preview: false });
@@ -29324,7 +29289,7 @@ It is now under Scheduled.`);
     try {
       const data = await send("PATCH", __spreadValues({ id: post.id }, body3));
       if (data.post) setEditing((prev) => prev && prev.id === post.id ? __spreadValues(__spreadValues({}, prev), data.post) : prev);
-      setStatus(data.note || (body3.action === "runPreflight" ? "Preflight is running in the background. Reload in a minute." : "Passed by owner override."));
+      setStatus(data.note || "Preflight is running in the background. Reload in a minute.");
       await load();
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Preflight failed to start");
@@ -29597,7 +29562,6 @@ ${publishNote}` : ""
         preflight: editing == null ? void 0 : editing.preflight,
         postPath,
         onRunPreflight: canRunPreflight && editing ? () => void preflightAction(editing, { action: "runPreflight" }) : void 0,
-        onOverridePreflight: canOverridePreflight && editing ? (reason) => void preflightAction(editing, { action: "preflightOverride", reason }) : void 0,
         onFixGaps: canFixGaps ? () => void fixGaps() : void 0,
         onMakePictures: canMakeImage && editing && editing.source !== "site" ? () => void makePicture(editing) : void 0,
         onChooseGallery: listGallery && attachGalleryImage && editing && editing.source !== "site" ? () => void openGallery(editing) : void 0

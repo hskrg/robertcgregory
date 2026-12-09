@@ -62,10 +62,6 @@ export function rcgSocialApi(fetcher: Fetcher = (i, init) => fetch(i, init)): So
       if (edits) await post({ action: 'edit', id, caption: edits.caption, scheduledAt: edits.scheduledAt })
       await post({ action: 'approve', id, note: RCG_QUEUE_APPROVE_NOTE })
     },
-    // PLAT-618: RCG Staff is owners only. Passing review approves with the written reason (logged).
-    overridePreflight: async (id, reason) => {
-      await post({ action: 'approve', id, note: RCG_QUEUE_APPROVE_NOTE, preflightOverride: reason })
-    },
     // PLAT-650: Run preflight again applies the code-only fixes (title cut, LinkedIn Short to feed,
     // next open day) on the held draft; the desk reloads to show the new record.
     runPreflight: async (id) => {

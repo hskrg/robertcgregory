@@ -88,12 +88,12 @@ function EmailHtmlPreview({
   className,
   defaultOpen = true
 }) {
-  const [open2, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(defaultOpen);
   const srcDoc = useMemo(
     () => buildEmailPreviewDocument({ subject, fromLabel, toLabel, body, bodyHtml }),
     [subject, fromLabel, toLabel, body, bodyHtml]
   );
-  if (!open2) {
+  if (!open) {
     return /* @__PURE__ */ jsxs(
       "button",
       {
@@ -154,102 +154,6 @@ function NewsletterAnalyticsLink({ href, className }) {
   return /* @__PURE__ */ jsx2("a", { href: safe, className, title: "Opens the Analytics workspace with the Newsletter metrics", children: NEWSLETTER_ANALYTICS_LABEL });
 }
 
-// src/in-page-dialog.ts
-function open(kind, message, opts) {
-  if (typeof document === "undefined" || !document.body) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    var _a, _b, _c, _d;
-    const prevFocus = document.activeElement;
-    const overlay = document.createElement("div");
-    overlay.setAttribute("data-inpage-dialog", kind);
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45)";
-    const panel = document.createElement("div");
-    panel.setAttribute("role", kind === "alert" ? "alertdialog" : "dialog");
-    panel.setAttribute("aria-modal", "true");
-    panel.style.cssText = "width:100%;max-width:28rem;border-radius:12px;background:#fff;color:#1a1a1a;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px;font:.875rem/1.5 system-ui,-apple-system,sans-serif";
-    if (opts.title) {
-      const h = document.createElement("p");
-      h.textContent = opts.title;
-      h.style.cssText = "margin:0 0 6px;font-weight:700;font-size:.9375rem";
-      panel.appendChild(h);
-    }
-    const p = document.createElement("p");
-    p.setAttribute("data-inpage-message", "");
-    p.textContent = message;
-    p.style.cssText = "margin:0 0 14px;white-space:pre-line";
-    panel.appendChild(p);
-    let input2 = null;
-    if (kind === "prompt") {
-      input2 = document.createElement(opts.multiline ? "textarea" : "input");
-      input2.value = (_a = opts.defaultValue) != null ? _a : "";
-      if (opts.placeholder) input2.placeholder = opts.placeholder;
-      input2.setAttribute("data-inpage-input", "");
-      input2.style.cssText = "box-sizing:border-box;width:100%;margin:0 0 14px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit";
-      panel.appendChild(input2);
-    }
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
-    const btn = (label, primary) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = label;
-      b.style.cssText = primary ? `padding:7px 14px;border-radius:8px;border:0;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:${opts.danger ? "#b91c1c" : "var(--mail-accent,var(--social-accent,#0f172a))"}` : "padding:7px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font:inherit;font-weight:600;cursor:pointer";
-      return b;
-    };
-    const cancel = kind === "alert" ? null : btn((_b = opts.cancelLabel) != null ? _b : "Cancel", false);
-    const ok = btn((_c = opts.confirmLabel) != null ? _c : kind === "alert" ? "OK" : "Confirm", true);
-    if (cancel) {
-      cancel.setAttribute("data-inpage-cancel", "");
-      row.appendChild(cancel);
-    }
-    ok.setAttribute("data-inpage-confirm", "");
-    row.appendChild(ok);
-    panel.appendChild(row);
-    overlay.appendChild(panel);
-    const min = (_d = opts.minLength) != null ? _d : 0;
-    const sync = () => {
-      if (input2) ok.disabled = input2.value.trim().length < min;
-      ok.style.opacity = ok.disabled ? ".5" : "1";
-    };
-    sync();
-    let done = false;
-    const finish = (value) => {
-      var _a2;
-      if (done) return;
-      done = true;
-      document.removeEventListener("keydown", onKey, true);
-      overlay.remove();
-      (_a2 = prevFocus == null ? void 0 : prevFocus.focus) == null ? void 0 : _a2.call(prevFocus);
-      resolve(value);
-    };
-    const accept = () => {
-      if (ok.disabled) return;
-      finish(kind === "prompt" ? input2.value : "ok");
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        finish(kind === "alert" ? "ok" : null);
-      } else if (e.key === "Enter" && !(input2 instanceof HTMLTextAreaElement && !e.metaKey && !e.ctrlKey)) {
-        e.preventDefault();
-        accept();
-      }
-    };
-    input2 == null ? void 0 : input2.addEventListener("input", sync);
-    ok.addEventListener("click", accept);
-    cancel == null ? void 0 : cancel.addEventListener("click", () => finish(null));
-    overlay.addEventListener("mousedown", (e) => {
-      if (e.target === overlay && kind !== "alert") finish(null);
-    });
-    document.addEventListener("keydown", onKey, true);
-    document.body.appendChild(overlay);
-    (input2 != null ? input2 : ok).focus();
-  });
-}
-function promptInPage(message, opts = {}) {
-  return open("prompt", message, opts);
-}
-
 // src/checklist-panel.tsx
 import { useMemo as useMemo2 } from "react";
 
@@ -304,7 +208,7 @@ var STATE_LABEL = {
   not_applicable: "Skipped (does not apply)"
 };
 function Row({ row }) {
-  const [open2, setOpen] = useState2(row.state === "fail");
+  const [open, setOpen] = useState2(row.state === "fail");
   const mv = measuredVsLimit(row);
   return /* @__PURE__ */ jsxs2("li", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white", "data-preflight-check": row.id, "data-state": row.state, children: [
     /* @__PURE__ */ jsxs2(
@@ -312,7 +216,7 @@ function Row({ row }) {
       {
         type: "button",
         className: "flex w-full items-start gap-2 px-2 py-1.5 text-left",
-        "aria-expanded": open2,
+        "aria-expanded": open,
         onClick: () => setOpen((v) => !v),
         children: [
           /* @__PURE__ */ jsx3("span", { "aria-hidden": true, className: `mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm ${DOT[row.state]}` }),
@@ -326,7 +230,7 @@ function Row({ row }) {
         ]
       }
     ),
-    open2 ? /* @__PURE__ */ jsxs2("div", { className: `space-y-1 border-t border-[var(--social-line,#e5e7eb)] px-2 py-1.5 ${t.ink}`, children: [
+    open ? /* @__PURE__ */ jsxs2("div", { className: `space-y-1 border-t border-[var(--social-line,#e5e7eb)] px-2 py-1.5 ${t.ink}`, children: [
       row.state !== "pass" || row.source !== "record" ? /* @__PURE__ */ jsx3("p", { className: row.state === "fail" ? "text-red-800" : t.muted, children: row.reason }) : null,
       /* @__PURE__ */ jsxs2("p", { children: [
         /* @__PURE__ */ jsx3("span", { className: "font-semibold", children: "How to pass:" }),
@@ -357,15 +261,15 @@ function Row({ row }) {
 function PreflightChecklist(props) {
   var _a;
   const summary = preflightChecklistSummary(props.rows);
-  const [open2, setOpen] = useState2((_a = props.defaultOpen) != null ? _a : summary.failed > 0);
+  const [open, setOpen] = useState2((_a = props.defaultOpen) != null ? _a : summary.failed > 0);
   const [running, setRunning] = useState2(false);
   const [fixing, setFixing] = useState2(false);
   const groups = groupPreflightRows(props.rows);
   const tone = summary.failed ? "text-red-800" : summary.pending ? "text-amber-900" : "text-emerald-800";
   return /* @__PURE__ */ jsxs2("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
     /* @__PURE__ */ jsxs2("div", { className: "flex flex-wrap items-center gap-2", children: [
-      /* @__PURE__ */ jsxs2("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-        /* @__PURE__ */ jsx3("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+      /* @__PURE__ */ jsxs2("button", { type: "button", className: "flex min-w-0 flex-1 items-center gap-2 text-left", "aria-expanded": open, onClick: () => setOpen((v) => !v), children: [
+        /* @__PURE__ */ jsx3("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open ? "\u25BE" : "\u25B8" }),
         /* @__PURE__ */ jsx3("span", { className: `font-semibold ${t.ink}`, children: props.title || "Preflight checklist" }),
         props.badge ? /* @__PURE__ */ jsx3("span", { className: "rounded-full border border-[var(--social-line,#e5e7eb)] px-1.5 py-0.5 text-xs font-semibold tracking-wide", "data-preflight-badge": true, children: props.badge }) : null,
         /* @__PURE__ */ jsx3("span", { className: `font-semibold ${tone}`, "data-preflight-summary": true, children: summary.total ? summary.line : "No checks apply" })
@@ -402,7 +306,7 @@ function PreflightChecklist(props) {
       ) : null
     ] }),
     props.note ? /* @__PURE__ */ jsx3("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
-    open2 ? /* @__PURE__ */ jsx3("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs2("div", { children: [
+    open ? /* @__PURE__ */ jsx3("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs2("div", { children: [
       /* @__PURE__ */ jsxs2("p", { className: `mb-1 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: [
         g.group,
         " ",
@@ -420,11 +324,11 @@ function PreflightChecklist(props) {
 }
 function PreflightRequirements(props) {
   var _a;
-  const [open2, setOpen] = useState2((_a = props.defaultOpen) != null ? _a : true);
+  const [open, setOpen] = useState2((_a = props.defaultOpen) != null ? _a : true);
   const groups = PREFLIGHT_GROUPS.map((g) => ({ group: g, lines: props.requirements.filter((r) => r.group === g) })).filter((g) => g.lines.length);
   return /* @__PURE__ */ jsxs2("section", { className: `${t.card} ${t.soft} ${props.className || ""}`, "data-preflight-requirements": true, "aria-label": props.title || "What this will need", children: [
-    /* @__PURE__ */ jsxs2("button", { type: "button", className: "flex w-full items-center gap-2 text-left", "aria-expanded": open2, onClick: () => setOpen((v) => !v), children: [
-      /* @__PURE__ */ jsx3("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open2 ? "\u25BE" : "\u25B8" }),
+    /* @__PURE__ */ jsxs2("button", { type: "button", className: "flex w-full items-center gap-2 text-left", "aria-expanded": open, onClick: () => setOpen((v) => !v), children: [
+      /* @__PURE__ */ jsx3("span", { "aria-hidden": true, className: `inline-block text-xs ${t.muted}`, children: open ? "\u25BE" : "\u25B8" }),
       /* @__PURE__ */ jsx3("span", { className: `font-semibold ${t.ink}`, children: props.title || "What this will need" }),
       /* @__PURE__ */ jsxs2("span", { className: t.muted, children: [
         props.requirements.length,
@@ -432,7 +336,7 @@ function PreflightRequirements(props) {
       ] })
     ] }),
     props.note ? /* @__PURE__ */ jsx3("p", { className: `mt-1 ${t.muted}`, children: props.note }) : null,
-    open2 ? /* @__PURE__ */ jsx3("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs2("div", { children: [
+    open ? /* @__PURE__ */ jsx3("div", { className: "mt-2 space-y-2", children: groups.map((g) => /* @__PURE__ */ jsxs2("div", { children: [
       /* @__PURE__ */ jsx3("p", { className: `mb-0.5 text-xs font-semibold uppercase tracking-wide ${t.muted}`, children: g.group }),
       /* @__PURE__ */ jsx3("ul", { className: `ml-4 list-disc space-y-0.5 ${t.ink}`, children: g.lines.map((l, i) => /* @__PURE__ */ jsx3("li", { children: l.text }, i)) })
     ] }, g.group)) }) : null
@@ -1751,7 +1655,7 @@ var BRAND_STAFF_ALLOWLIST_SOURCE = Object.freeze({
   }
 });
 
-// ../newsletter/dist/chunk-WOUJI5OK.js
+// ../newsletter/dist/chunk-ZOB454UO.js
 function directivesKey(directives) {
   const one = (d2) => `${d2.kind}{${Object.keys(d2.set).sort().map((k) => `${k}=${JSON.stringify(d2.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -2261,13 +2165,13 @@ function shortenOutreachSubject(subject, max = OUTREACH_SUBJECT_MAX) {
   var _a;
   let s = String(subject || "").trim();
   for (let guard = 0; guard < 6 && renderOutreachFallbacks(s).trim().length > max; guard++) {
-    let cut = -1;
+    let cut2 = -1;
     for (const m of s.matchAll(/\s+[\/|\-–—]\s+|[:,]\s+/g)) {
       const before = s.slice(0, m.index);
-      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut = (_a = m.index) != null ? _a : -1;
+      if ((before.match(/\{\{/g) || []).length === (before.match(/\}\}/g) || []).length) cut2 = (_a = m.index) != null ? _a : -1;
     }
-    if (cut < 12) return null;
-    s = s.slice(0, cut).trim();
+    if (cut2 < 12) return null;
+    s = s.slice(0, cut2).trim();
   }
   return renderOutreachFallbacks(s).trim().length > max ? null : s;
 }
@@ -2578,7 +2482,7 @@ function writingPreflightChecks(scope) {
         var _a, _b;
         const from = String(i.draft.fromName || ((_a = i.compliance) == null ? void 0 : _a.senderName) || "").trim();
         if (!from) return { pass: false, measured: "none", limit: "a person or brand name", reason: "The message has no sender name.", blocker: "missing-asset" };
-        if (from.includes("@")) return { pass: false, measured: from, limit: "a name, not an address", reason: `The sender name is an email address (${from}).`, blocker: "missing-asset" };
+        if (from.includes("@")) return { pass: false, measured: "an email address", limit: "a name, not an address", reason: "The sender name is an email address.", blocker: "missing-asset" };
         if (((_b = i.compliance) == null ? void 0 : _b.requireFooter) && !String(i.compliance.senderCompany || "").trim()) {
           return { pass: false, measured: "no company", limit: "sender company", reason: "The footer has no sender company name.", blocker: "missing-asset" };
         }
@@ -3044,14 +2948,10 @@ function buildPreflightChecklist(input2) {
       continue;
     }
     const f = fails.get(e.id);
-    if (fresh && ran.has(e.id) && !((record == null ? void 0 : record.override) && f)) {
+    if (fresh && ran.has(e.id)) {
       rows.push(
         f ? __spreadProps2(__spreadValues2({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps2(__spreadValues2({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." })
       );
-      continue;
-    }
-    if (fresh && f && (record == null ? void 0 : record.override)) {
-      rows.push(__spreadProps2(__spreadValues2({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       continue;
     }
     const l = (_a = input2.live) == null ? void 0 : _a[e.id];
@@ -3081,7 +2981,6 @@ function buildPreflightChecklist(input2) {
       const title = (f == null ? void 0 : f.title) || (review == null ? void 0 : review.title) || id;
       const base = { id, version, title, group: (_g = preflightGroupOf({ id })) != null ? _g : "Brand voice", howToPass: (review == null ? void 0 : review.whatItTakes.criteria) || (f ? f.reason : "A brand rule; passed preflight."), manualFix: (review == null ? void 0 : review.whatItTakes.manualFix) || "", retries: preflightRetryHistory(record, id) };
       if (!fresh) rows.push(__spreadProps2(__spreadValues2({}, base), { state: f ? "fail" : "pending", source: f ? "stale-record" : "none", measured: (_h = f == null ? void 0 : f.measured) != null ? _h : null, limit: (_i = f == null ? void 0 : f.limit) != null ? _i : null, reason: f ? `Last preflight: ${f.reason} Run preflight again after your change.` : "Not checked yet. Preflight runs it on save, Approve and Publish." }));
-      else if (f && record.override) rows.push(__spreadProps2(__spreadValues2({}, base), { state: "pass", source: "record", measured: f.measured, limit: f.limit, reason: `Passed by an owner: ${record.override.reason}` }));
       else rows.push(f ? __spreadProps2(__spreadValues2({}, base), { state: "fail", source: "record", measured: f.measured, limit: f.limit, reason: f.reason }) : __spreadProps2(__spreadValues2({}, base), { state: "pass", source: "record", measured: null, limit: null, reason: "Passed preflight." }));
     }
   }
@@ -3106,7 +3005,7 @@ function catalogRequirements(catalog2, kind, channel) {
   return PREFLIGHT_GROUPS2.flatMap((g) => rows.filter((e) => e.group === g).map((e) => ({ group: g, text: `${e.title}: ${e.howToPass}` })));
 }
 async function preflightFixGaps(opts) {
-  var _a, _b, _c, _d, _e;
+  var _a, _b, _c, _d, _e, _f;
   const supported = opts.supported || (() => true);
   let input2 = opts.input;
   const failing = async () => {
@@ -3122,9 +3021,11 @@ async function preflightFixGaps(opts) {
   const start = new Set(now.map(([id]) => id));
   const next = /* @__PURE__ */ new Map();
   const applied = [];
+  const causeAttempts = [];
   for (let round = 1; round <= ((_a = opts.rounds) != null ? _a : 3) && now.length; round++) {
     const directives = [];
     const failures = [];
+    const tried = /* @__PURE__ */ new Map();
     for (const [id, r] of now) {
       const check = opts.registry.get(id);
       if (!check) continue;
@@ -3134,6 +3035,7 @@ async function preflightFixGaps(opts) {
         if (step3.directives.every(supported)) {
           directives.push(...step3.directives);
           applied.push(step3.label);
+          tried.set(id, `Step ${k}: ${step3.label}`);
           break;
         }
       }
@@ -3144,6 +3046,23 @@ async function preflightFixGaps(opts) {
     const out = await opts.apply(input2, directives, failures, round);
     input2 = out.input;
     now = await failing();
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    const after = new Map(now);
+    for (const f of failures) {
+      if (!tried.has(f.checkId)) continue;
+      const still2 = after.get(f.checkId);
+      causeAttempts.push(__spreadValues2({
+        checkId: f.checkId,
+        title: f.title,
+        version: f.version,
+        via: "fix-gaps",
+        n: round,
+        at,
+        changed: tried.get(f.checkId),
+        passed: !still2,
+        failure: f
+      }, still2 ? { measured: (_f = still2.measured) != null ? _f : null, reason: still2.reason } : {}));
+    }
   }
   const still = new Set(now.map(([id]) => id));
   return {
@@ -3153,7 +3072,8 @@ async function preflightFixGaps(opts) {
     remaining: now.map(([id, r]) => {
       var _a2, _b2;
       return { id, title: ((_a2 = opts.registry.get(id)) == null ? void 0 : _a2.title) || id, reason: r.reason, howToPass: ((_b2 = opts.registry.get(id)) == null ? void 0 : _b2.howToPass) || "" };
-    })
+    }),
+    causeAttempts
   };
 }
 function writingDirectiveSupported(d2, hooks = {}) {
@@ -3187,6 +3107,9 @@ async function writingFixGaps(opts) {
   for (const k of ["subject", "body", "fromName", "html"]) if (((_a = after[k]) != null ? _a : "") !== ((_b = before[k]) != null ? _b : "")) changes[k] = after[k];
   return __spreadProps2(__spreadValues2({}, out), { changes });
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 var NEWSLETTER_PREFLIGHT_TARGET = { kind: "newsletter", channel: "newsletter" };
 var registryCache = null;
 function newsletterPreflightRegistry() {
@@ -3595,17 +3518,7 @@ Campaigns edit the email timeline.`,
           isActive: step3.isActive !== false
         }))
       };
-      try {
-        await post(body);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "";
-        if (!/Preflight/.test(msg) || draft.status !== "active") throw err;
-        const reason = await promptInPage(`${msg}
-
-Owners only: write why this copy can pass review (10+ characters), or Cancel to fix it.`);
-        if (!(reason == null ? void 0 : reason.trim())) throw err;
-        await post(__spreadProps(__spreadValues({}, body), { overrideReason: reason.trim() }));
-      }
+      await post(body);
       setNote("Saved.");
       await load(draft.id);
     } catch (err) {

@@ -1948,7 +1948,6 @@ function ensureBlogInternalLinkFloor(post, candidateUrls = []) {
 }
 
 // src/preflight-panel.tsx
-import { useState } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
 var BLOCKER = {
   "source-material": "source material",
@@ -1974,16 +1973,14 @@ function LinkWarnings({ summary }) {
 }
 function BlogPreflightBadge({ summary }) {
   if (!summary || summary.status === "none") return null;
-  const look = summary.status === "needs_review" ? summary.override ? ["bg-amber-50 text-amber-800", "Passed by owner override"] : ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
+  const look = summary.status === "needs_review" ? ["bg-red-50 text-red-800", "Needs review"] : summary.status === "passed" ? ["bg-emerald-50 text-emerald-800", summary.stale ? "Preflight out of date" : "Preflight passed"] : ["bg-sky-50 text-sky-800", summary.retries ? `Preflight retry ${summary.retries} of 3` : "Preflight running"];
   return /* @__PURE__ */ jsx("span", { className: `ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${look[0]}`, children: look[1] });
 }
 function BlogPreflightPanel({
   summary,
   busy,
-  onRun,
-  onOverride
+  onRun
 }) {
-  const [reason, setReason] = useState("");
   if (!summary || summary.status === "none") {
     return onRun ? /* @__PURE__ */ jsxs("div", { className: "rounded-xl border border-[var(--social-line,#e5e7eb)] bg-white p-3 text-xs", children: [
       /* @__PURE__ */ jsx("p", { className: "font-semibold text-[var(--social-ink,#1a1a1a)]", children: "Preflight" }),
@@ -2008,14 +2005,7 @@ function BlogPreflightPanel({
     ] });
   }
   return /* @__PURE__ */ jsxs("div", { className: "rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-950", children: [
-    /* @__PURE__ */ jsx("p", { className: "text-sm font-semibold", children: summary.override ? "Passed review by owner override" : `Needs review: preflight failed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}` }),
-    summary.override ? /* @__PURE__ */ jsxs("p", { className: "mt-1", children: [
-      summary.override.by,
-      " on ",
-      summary.override.at.slice(0, 10),
-      ": ",
-      summary.override.reason
-    ] }) : null,
+    /* @__PURE__ */ jsx("p", { className: "text-sm font-semibold", children: `Needs review: preflight failed after ${summary.retries} automatic ${summary.retries === 1 ? "retry" : "retries"}` }),
     summary.stale ? /* @__PURE__ */ jsx("p", { className: "mt-1", children: "The post changed since this review. Run preflight again." }) : null,
     /* @__PURE__ */ jsx(LinkWarnings, { summary }),
     /* @__PURE__ */ jsx("ul", { className: "mt-2 space-y-3", children: summary.review.map((item) => /* @__PURE__ */ jsxs("li", { className: "space-y-1", children: [
@@ -2058,33 +2048,7 @@ function BlogPreflightPanel({
         item.whatItTakes.manualFix ? ` Suggested fix: ${item.whatItTakes.manualFix}` : ""
       ] })
     ] }, item.checkId)) }),
-    /* @__PURE__ */ jsxs("div", { className: "mt-3 flex flex-wrap items-end gap-2", children: [
-      onRun ? /* @__PURE__ */ jsx("button", { type: "button", disabled: busy, onClick: onRun, className: "rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold disabled:opacity-50", children: "Run preflight again" }) : null,
-      onOverride && !summary.override ? /* @__PURE__ */ jsxs("div", { className: "flex min-w-[16rem] flex-1 flex-wrap items-end gap-2", children: [
-        /* @__PURE__ */ jsxs("label", { className: "flex-1", children: [
-          /* @__PURE__ */ jsx("span", { className: "block font-semibold", children: "Owner override: why this can pass" }),
-          /* @__PURE__ */ jsx(
-            "input",
-            {
-              value: reason,
-              onChange: (e) => setReason(e.target.value),
-              placeholder: "Written reason (at least 10 characters)",
-              className: "mt-1 w-full rounded-lg border border-red-300 bg-white px-2 py-1.5"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsx(
-          "button",
-          {
-            type: "button",
-            disabled: busy || reason.trim().length < 10,
-            onClick: () => onOverride(reason.trim()),
-            className: "rounded-lg bg-red-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50",
-            children: "Pass with this reason"
-          }
-        )
-      ] }) : null
-    ] })
+    /* @__PURE__ */ jsx("div", { className: "mt-3 flex flex-wrap items-end gap-2", children: onRun ? /* @__PURE__ */ jsx("button", { type: "button", disabled: busy, onClick: onRun, className: "rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold disabled:opacity-50", children: "Run preflight again" }) : null })
   ] });
 }
 
@@ -26565,7 +26529,7 @@ function blogReviewFacts(input) {
 }
 
 // src/staff.tsx
-import { useCallback, useEffect as useEffect4, useRef as useRef2, useState as useState3 } from "react";
+import { useCallback, useEffect as useEffect4, useRef as useRef2, useState as useState2 } from "react";
 
 // src/cadence.ts
 var BLOG_POSTING_WEEKDAY = 2;
@@ -26805,7 +26769,7 @@ function isBlogScheduled(post, now = /* @__PURE__ */ new Date()) {
 import { useEffect as useEffect2, useRef } from "react";
 
 // ../preflight/dist/ui.js
-import { useEffect, useState as useState2 } from "react";
+import { useEffect, useState } from "react";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 var PREFLIGHT_GROUPS = ["Copy", "Media", "Channel rules", "Schedule", "Brand voice", "Compliance"];
 function preflightChecklistSummary(rows) {
@@ -26855,7 +26819,7 @@ var STATE_LABEL = {
   not_applicable: "Skipped (does not apply)"
 };
 function Row({ row }) {
-  const [open2, setOpen] = useState2(row.state === "fail");
+  const [open2, setOpen] = useState(row.state === "fail");
   const mv = measuredVsLimit(row);
   return /* @__PURE__ */ jsxs2("li", { className: "rounded-md border border-[var(--social-line,#e5e7eb)] bg-white", "data-preflight-check": row.id, "data-state": row.state, children: [
     /* @__PURE__ */ jsxs2(
@@ -26908,9 +26872,9 @@ function Row({ row }) {
 function PreflightChecklist(props) {
   var _a3;
   const summary = preflightChecklistSummary(props.rows);
-  const [open2, setOpen] = useState2((_a3 = props.defaultOpen) != null ? _a3 : summary.failed > 0);
-  const [running, setRunning] = useState2(false);
-  const [fixing, setFixing] = useState2(false);
+  const [open2, setOpen] = useState((_a3 = props.defaultOpen) != null ? _a3 : summary.failed > 0);
+  const [running, setRunning] = useState(false);
+  const [fixing, setFixing] = useState(false);
   const groups = groupPreflightRows(props.rows);
   const tone = summary.failed ? "text-red-800" : summary.pending ? "text-amber-900" : "text-emerald-800";
   return /* @__PURE__ */ jsxs2("section", { className: `${t.card} ${props.className || ""}`, "data-preflight-checklist": true, "aria-label": props.title || "Preflight checklist", children: [
@@ -27314,6 +27278,9 @@ function preflightGroupOf(check) {
   for (const [re2, g] of GROUP_BY_PREFIX) if (re2.test(check.id)) return g;
   return null;
 }
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
 
 // src/preflight.ts
 var FIX_GAPS = { kind: "text", set: { repair: "fix-gaps" } };
@@ -27630,10 +27597,10 @@ var blogBrokenLinksCheck = {
     regenerateStep
   ]
 };
-var STOP = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
+var STOP2 = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "for", "to", "of", "in", "on", "with", "your", "you", "how", "what", "is", "are", "it", "by", "at", "from", "that", "this"]);
 function topicWords(text10) {
   return new Set(
-    String(text10 || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w))
+    String(text10 || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP2.has(w))
   );
 }
 function overlap(a, b) {
@@ -28397,7 +28364,6 @@ function BlogWorkspace({
   onChooseGallery,
   preflight,
   onRunPreflight,
-  onOverridePreflight,
   postPath
 }) {
   const ready = checks2.every((check) => check.ok);
@@ -28666,7 +28632,7 @@ function BlogWorkspace({
           ] })
         ] }),
         /* @__PURE__ */ jsx7(RuleCard, { checks: checks2, busy: busy || fixing, onFixGaps: onFixGaps && !ready ? onFixGaps : void 0 }),
-        /* @__PURE__ */ jsx7(BlogPreflightPanel, { summary: preflight, busy, onRun: onRunPreflight, onOverride: onOverridePreflight }),
+        /* @__PURE__ */ jsx7(BlogPreflightPanel, { summary: preflight, busy, onRun: onRunPreflight }),
         /* @__PURE__ */ jsxs7("div", { className: "flex flex-wrap gap-2", children: [
           /* @__PURE__ */ jsx7(
             "button",
@@ -28780,7 +28746,7 @@ function BlogGalleryModal({
   onClose,
   onPick
 }) {
-  const [group, setGroup] = useState3("all");
+  const [group, setGroup] = useState2("all");
   useEffect4(() => {
     if (!open2) return;
     const onKey = (e) => {
@@ -28873,36 +28839,35 @@ function BlogStaff({
   attachGalleryImage,
   canFixGaps,
   canRunPreflight,
-  canOverridePreflight,
   canWriteDraft,
   fillCalendar,
   pillars,
   postPath = defaultBlogPostPath
 }) {
   var _a3, _b2, _c2;
-  const [posts, setPosts] = useState3([]);
-  const [runs, setRuns] = useState3([]);
-  const [clusters, setClusters] = useState3([]);
-  const [loading, setLoading] = useState3(true);
-  const [busy, setBusy] = useState3(false);
-  const [fixing, setFixing] = useState3(false);
-  const [writingDraft, setWritingDraft] = useState3(false);
-  const [fillingCalendar, setFillingCalendar] = useState3(false);
-  const [fixingAllGaps, setFixingAllGaps] = useState3(false);
-  const [status, setStatus] = useState3("");
-  const [editing, setEditing] = useState3(null);
-  const [slugTouched, setSlugTouched] = useState3(false);
-  const [form, setForm] = useState3(EMPTY_FORM);
-  const [openedForm, setOpenedForm] = useState3(EMPTY_FORM);
-  const [reviewing, setReviewing] = useState3(null);
-  const [writing, setWriting] = useState3(false);
-  const [sideBySide, setSideBySide] = useState3(true);
-  const [scheduling, setScheduling] = useState3(null);
-  const [previewLook, setPreviewLook] = useState3("staff");
-  const [galleryFor, setGalleryFor] = useState3(null);
-  const [galleryItems, setGalleryItems] = useState3([]);
-  const [galleryNotice, setGalleryNotice] = useState3(void 0);
-  const [galleryLoading, setGalleryLoading] = useState3(false);
+  const [posts, setPosts] = useState2([]);
+  const [runs, setRuns] = useState2([]);
+  const [clusters, setClusters] = useState2([]);
+  const [loading, setLoading] = useState2(true);
+  const [busy, setBusy] = useState2(false);
+  const [fixing, setFixing] = useState2(false);
+  const [writingDraft, setWritingDraft] = useState2(false);
+  const [fillingCalendar, setFillingCalendar] = useState2(false);
+  const [fixingAllGaps, setFixingAllGaps] = useState2(false);
+  const [status, setStatus] = useState2("");
+  const [editing, setEditing] = useState2(null);
+  const [slugTouched, setSlugTouched] = useState2(false);
+  const [form, setForm] = useState2(EMPTY_FORM);
+  const [openedForm, setOpenedForm] = useState2(EMPTY_FORM);
+  const [reviewing, setReviewing] = useState2(null);
+  const [writing, setWriting] = useState2(false);
+  const [sideBySide, setSideBySide] = useState2(true);
+  const [scheduling, setScheduling] = useState2(null);
+  const [previewLook, setPreviewLook] = useState2("staff");
+  const [galleryFor, setGalleryFor] = useState2(null);
+  const [galleryItems, setGalleryItems] = useState2([]);
+  const [galleryNotice, setGalleryNotice] = useState2(void 0);
+  const [galleryLoading, setGalleryLoading] = useState2(false);
   const workspaceRef = useRef2(null);
   useEffect4(() => {
     var _a4;
@@ -29268,7 +29233,7 @@ It is now under Scheduled.`);
     try {
       const data = await send("PATCH", __spreadValues({ id: post.id }, body3));
       if (data.post) setEditing((prev) => prev && prev.id === post.id ? __spreadValues(__spreadValues({}, prev), data.post) : prev);
-      setStatus(data.note || (body3.action === "runPreflight" ? "Preflight is running in the background. Reload in a minute." : "Passed by owner override."));
+      setStatus(data.note || "Preflight is running in the background. Reload in a minute.");
       await load();
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Preflight failed to start");
@@ -29541,7 +29506,6 @@ ${publishNote}` : ""
         preflight: editing == null ? void 0 : editing.preflight,
         postPath,
         onRunPreflight: canRunPreflight && editing ? () => void preflightAction(editing, { action: "runPreflight" }) : void 0,
-        onOverridePreflight: canOverridePreflight && editing ? (reason) => void preflightAction(editing, { action: "preflightOverride", reason }) : void 0,
         onFixGaps: canFixGaps ? () => void fixGaps() : void 0,
         onMakePictures: canMakeImage && editing && editing.source !== "site" ? () => void makePicture(editing) : void 0,
         onChooseGallery: listGallery && attachGalleryImage && editing && editing.source !== "site" ? () => void openGallery(editing) : void 0

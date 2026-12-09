@@ -11,12 +11,16 @@
  *   'keyword' post event (rcg.social_post_events.meta_json); the newest one per post is read back.
  * - keywordHooks: the platform's shared keyword research and opening rewrite (keywordGapFillHooks),
  *   only when OPENAI_API_KEY is set. No copy of the research lives here.
+ * - brandOtherBrands (PLAT-936): the other brands' approved kits (rcg.other_brand_kits) as registry
+ *   lines through the shared otherBrandProfileFromKit, so text.other-brand-line measures them. A read
+ *   failure is `otherBrandsError`: Run preflight and Approve refuse on it (fail closed); the desk load
+ *   only shows the checks it could measure.
  */
-import { socialPreflightBrandFromKit } from '@hskrg/brand-kit'
+import { otherBrandProfileFromKit, socialPreflightBrandFromKit, type BrandKit } from '@hskrg/brand-kit'
 import type { PostKeywords, SocialGeneratorHooks, SocialPreflightBrand, SocialPreflightFacts, SocialPreflightPost } from '@hskrg/social'
 import { keywordGapFillHooks } from '@hskrg/social/ai'
 import { gatherSocialPreflightFacts, measureVoicePace } from '@hskrg/social/server'
-import { activeBrandKit } from './brand-kits'
+import { activeBrandKit, listOtherBrandKits } from './brand-kits'
 import type { Query } from './query'
 import { RCG_WORKSPACE } from './query'
 
@@ -28,6 +32,8 @@ const RCG_BRAND_FALLBACK = 'Robert C. Gregory'
 /** Swappable for tests (the shared helpers in @hskrg/social/testing stand in for the network). */
 export const rcgPreflightDeps = {
   loadKit: (q: Query) => activeBrandKit(q) as Promise<{ inputs?: unknown; outputJson?: unknown } | null>,
+  /** PLAT-936: the other brands' newest approved kits. Throws on a read error (fail closed). */
+  loadOtherKits: (q: Query): Promise<Array<Pick<BrandKit, 'workspaceId' | 'title' | 'inputs' | 'outputJson'>>> => listOtherBrandKits(q),
   gather: (post: SocialPreflightPost, brand: SocialPreflightBrand, mode: RcgMeasure): Promise<SocialPreflightFacts> => {
     const deadlineAt = Date.now() + 45_000
     const openaiKey = mode === 'full' ? rcgPreflightDeps.openaiKey() : ''
@@ -47,6 +53,8 @@ export const rcgPreflightDeps = {
 export type RcgPreflightContext = {
   brand: Partial<SocialPreflightBrand>
   brandName: string
+  /** PLAT-936: why the other brands' kits could not be read (Run preflight and Approve refuse on it). */
+  otherBrandsError?: string
   keywords: Map<string, PostKeywords>
   gatherFacts: (post: SocialPreflightPost) => Promise<SocialPreflightFacts>
   keywordHooks?: Pick<SocialGeneratorHooks, 'researchKeyword' | 'rewriteOpening'>
@@ -89,6 +97,24 @@ export function parseRcgKeywords(meta: unknown): PostKeywords | null {
   }
 }
 
+export type RcgOtherBrand = { brand: string; terms: string[]; lines: string[] }
+
+/** PLAT-936: the other brands' registry lines (names in terms; kit pillars, angles, viewer lines in lines). */
+export async function rcgOtherBrands(q: Query): Promise<{ ok: true; otherBrands: RcgOtherBrand[] } | { ok: false; error: string }> {
+  try {
+    const kits = await rcgPreflightDeps.loadOtherKits(q)
+    const otherBrands = kits
+      .filter((k) => k.workspaceId && k.workspaceId !== RCG_WORKSPACE)
+      .map(otherBrandProfileFromKit)
+      .map((o) => ({ brand: o.brand, terms: [...o.names], lines: [...o.lines] }))
+      .filter((o) => o.brand && (o.terms.length || o.lines.length))
+    return { ok: true, otherBrands }
+  } catch (err) {
+    const why = err instanceof Error ? err.message.slice(0, 120) : 'read error'
+    return { ok: false, error: `The other brands' approved kits could not be read (${why}), so the other-brand check is not measured and this post is refused (PLAT-936, fail closed).` }
+  }
+}
+
 /** The newest stored keyword per post (one query). */
 export async function loadRcgKeywords(q: Query, postIds: readonly string[]): Promise<Map<string, PostKeywords>> {
   const out = new Map<string, PostKeywords>()
@@ -109,12 +135,14 @@ export async function loadRcgKeywords(q: Query, postIds: readonly string[]): Pro
 
 /** Load the context for these posts. */
 export async function rcgPreflightContext(q: Query, postIds: readonly string[], opts: { measure: RcgMeasure }): Promise<RcgPreflightContext> {
-  const [{ brand, brandName }, keywords] = await Promise.all([rcgPreflightBrand(q), rcgPreflightDeps.loadKeywords(q, postIds)])
+  const [{ brand: kitBrand, brandName }, keywords, others] = await Promise.all([rcgPreflightBrand(q), rcgPreflightDeps.loadKeywords(q, postIds), rcgOtherBrands(q)])
+  const brand: Partial<SocialPreflightBrand> = others.ok && others.otherBrands.length ? ({ ...kitBrand, brandOtherBrands: others.otherBrands } as Partial<SocialPreflightBrand>) : kitBrand
   const fullBrand = { timeZone: 'America/New_York', homeUrl: 'https://robertcgregory.com', ...brand } as SocialPreflightBrand
   const key = opts.measure === 'full' ? rcgPreflightDeps.openaiKey() : ''
   return {
     brand,
     brandName,
+    ...(others.ok ? {} : { otherBrandsError: others.error }),
     keywords,
     gatherFacts: (post) => rcgPreflightDeps.gather(post, fullBrand, opts.measure),
     ...(key ? { keywordHooks: keywordGapFillHooks({ openaiKey: key }, { brandName }) } : {}),

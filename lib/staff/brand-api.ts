@@ -100,8 +100,6 @@ type Body = {
   fields?: BrandKitFieldPatch
   presets?: unknown
   url?: string
-  /** PLAT-618 P3: an owner's written reason to pass a kit that failed preflight. */
-  overrideReason?: string
 }
 
 export async function brandPost(req: NextRequest, env: Env, q: Query | null, writerDeps: BrandWriterDeps = {}) {
@@ -137,14 +135,10 @@ export async function brandPost(req: NextRequest, env: Env, q: Query | null, wri
         break
       case 'approve':
         if (!kitId) return fail('kitId is required.', 400)
-        // PLAT-618 P3: Approve runs the kit preflight (fields, colors, fonts, logo URL). RCG Staff is
-        // owners only, so the signed-in owner may pass a failing kit with a written reason.
-        out = await approveBrandKit(store, {
-          workspaceId,
-          kitId,
-          createdBy,
-          override: typeof body.overrideReason === 'string' && body.overrideReason.trim() ? { reason: body.overrideReason.trim().slice(0, 1000) } : null,
-        })
+        // PLAT-618 P3: Approve runs the kit preflight (fields, colors, fonts, logo URL). Rob 12/7: no
+        // overrides, so a failing kit is refused with why and how to pass. PLAT-936: the other brands'
+        // approved kits come from the store (rcg.other_brand_kits); a read failure refuses the kit.
+        out = await approveBrandKit(store, { workspaceId, kitId, createdBy })
         break
       case 'asset-remove': {
         // Takes the file off the kit's list. The stored file is left in place (no storage delete).

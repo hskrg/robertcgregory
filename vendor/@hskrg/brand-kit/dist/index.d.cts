@@ -241,6 +241,16 @@ interface BrandKitStore {
         snapshotNote?: string;
         createdBy?: string | null;
     }): Promise<BrandKit | null>;
+    /** PLAT-936 (optional): the OTHER brands' approved kits (the registry), for brand-kit.other-brand-topics on Approve. */
+    otherBrandKits?(workspaceId: BrandWorkspaceId): Promise<BrandKit[]>;
+    /**
+     * PLAT-876 cleanup (QA #254): the ATOMIC rerun mark for a refused kit. Writes `systemFix` on the kit's
+     * outputJson only when the kit is not approved and none of `keys` is in its recorded reruns (one
+     * conditional UPDATE ... RETURNING); true when it was written. Without it no kit is rerun (fail closed).
+     */
+    markKitRerun?(workspaceId: BrandWorkspaceId, kitId: string, keys: readonly string[], systemFix: Record<string, unknown>): Promise<boolean>;
+    /** QA #254 (R2): the workspace's kits (any status), so a superseded refused kit is never rerun. Without it no kit is rerun. */
+    listKits?(workspaceId: BrandWorkspaceId): Promise<BrandKit[]>;
 }
 type BrandFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 /** OpenAI access. The package never reads env; an empty key means generation is refused. */
@@ -352,6 +362,84 @@ declare function fontsFromHtml(html: string): SiteFonts;
 declare function siteTokensSummary(colors: SiteColors, fonts?: SiteFonts): string;
 
 /**
+ * PLAT-876 Stage 2a: why each preflight failure happened, kept on the EXISTING record (social
+ * ai_meta.preflight, RCG verify.publishGate.preflight, a job's record). No new table.
+ *
+ * One cause per check that failed in a run: the desk, brand and workspace, the item, the generator or
+ * fill step that made the item (function + version + template / prompt id when known), the inputs
+ * that mattered (counts and yes/no flags only, never copy or personal data), the check with its
+ * measured value against the limit (from PreflightFailure), and every retry, re-check, Fix the gaps
+ * and final-QA attempt: what changed and whether the check then passed. Attempts are appended across
+ * runs (mergePreflightCauses); an earlier attempt is never overwritten.
+ *
+ * Built by buildPreflightRecord from the attempts it already has, so every engine that writes a
+ * record writes its causes. It never changes a pass/fail decision.
+ */
+
+/** Who made the item. `fn` is the generator or fill step (e.g. draftAiPost, renderSocialVideo, laneReuse). */
+type PreflightGenerator = {
+    fn: string;
+    pkg?: string;
+    version?: string;
+    /** Template, preset or kit id the generator used. */
+    template?: string;
+    /** preflightHash of the system prompt, when the generator reports it. */
+    promptHash?: string;
+    model?: string;
+};
+/** The inputs that mattered: allow-listed counts and flags, never text. */
+type PreflightCauseInputs = Record<string, string | number | boolean | null>;
+/** How an attempt happened: the first check, a ladder retry, a later re-check, Fix the gaps, the final QA loop. */
+type PreflightCauseVia = 'create' | 'retry' | 'recheck' | 'fix-gaps' | 'final-qa';
+type PreflightCauseStep = {
+    via: PreflightCauseVia;
+    /** Attempt or round number within its run (0 = the first check). */
+    n: number;
+    at: string;
+    /** What this attempt changed, in plain words ("Step 2: Rewrite the opening"). */
+    changed: string;
+    /** Did the check pass after it? */
+    passed: boolean;
+    /** Measured value after the attempt (when it still failed). */
+    measured?: string | number | boolean | null;
+    /** Why it still failed or why the attempt could not run (200 characters, secrets stripped). */
+    reason?: string;
+};
+type PreflightCause = {
+    checkId: string;
+    version: number;
+    title: string;
+    desk: string;
+    brand: string;
+    workspace: string;
+    itemId: string;
+    kind: PreflightKind;
+    channel?: string;
+    generator: PreflightGenerator | null;
+    inputs: PreflightCauseInputs;
+    /** The first failure (PreflightFailure measured vs limit). */
+    measured: string | number | boolean | null;
+    limit: string | number | null;
+    reason: string;
+    blocker: PreflightBlocker;
+    /** When this check first failed on this item. */
+    at: string;
+    /** Every attempt on this check, oldest first. Appended, never overwritten. */
+    attempts: PreflightCauseStep[];
+};
+/** What the caller knows about the item and its maker. Every field is optional. */
+type PreflightCauseContext<I = unknown> = {
+    desk?: string;
+    brand?: string;
+    workspace?: string;
+    itemId?: string;
+    /** The generator for the whole item, or per failing check (text vs image vs video). */
+    generator?: PreflightGenerator | null | ((checkId: string, input: I) => PreflightGenerator | null);
+    /** The inputs that mattered for this check, measured on the input the check saw. */
+    inputs?: (input: I, checkId: string) => PreflightCauseInputs;
+};
+
+/**
  * PLAT-618 @hskrg/preflight: the types every Staff preflight shares.
  *
  * A check is a pass test plus a plain-language "how to pass" and a three-step remediation ladder.
@@ -360,6 +448,7 @@ declare function siteTokensSummary(colors: SiteColors, fonts?: SiteFonts): strin
  * item is needs_review with, per failing check: why it failed, why it cannot pass automatically,
  * and what it takes to pass.
  */
+
 /**
  * What was produced. P1 covers social (post-text, image, video), P2 blog, P3 writing (email for
  * outbound, newsletter for drips and broadcasts, page for page copy) and the brand kit.
@@ -565,6 +654,11 @@ type PreflightRecord = {
      * made before PLAT-927 (those never pass the social publish gate).
      */
     requiredPassed?: string[];
+    /**
+     * PLAT-876: why each check failed (generator, inputs, measured vs limit) and every retry, re-check,
+     * Fix the gaps and final-QA attempt on it. Appended across runs; never used by a gate.
+     */
+    causes?: PreflightCause[];
 };
 type PreflightRegistry<I> = {
     register(check: PreflightCheck<I>): PreflightRegistry<I>;
@@ -613,6 +707,27 @@ declare function findFirstPersonPlural(text: string): WritingBannedHit[];
 /** Code repair: rewrite we/our/us in first person singular (I, my, me). Keeps sentence case. */
 declare function toFirstPersonSingular(text: string): string;
 
+/**
+ * PLAT-936 (Rob 12/7): another brand's names or distinctive topic lines in this brand's copy or kit.
+ *
+ * Brand-neutral: nothing here knows a brand. The caller builds the "other brands" set from its
+ * registry (each brand's names / aliases and its own topic lines: kit pillars and series, viewer
+ * lines, product catalog lines) and passes this brand's own names and lines, which never count.
+ * Used by the social preflight (text.other-brand-line) and the brand-kit Approve preflight
+ * (brand-kit.other-brand-topics), so a post or a kit carrying another brand's topics fails.
+ *
+ * Matching (deterministic, no model):
+ * - a name: whole word, any case;
+ * - a line of 1 content word: only a whole text unit equal to it (a kit pillar "Memberships");
+ * - a line of 2 to 4 content words ("Programs and events"): those words in a row in one unit;
+ * - a longer line: OTHER_BRAND_RUN_MIN content words in a row (or the whole line when shorter).
+ */
+type OtherBrandProfile = {
+    brand: string;
+    names: readonly string[];
+    lines: readonly string[];
+};
+
 type BrandKitStepRequest = {
     phase: 'followups' | 'strategy';
     workspaceId: BrandWorkspaceId;
@@ -649,21 +764,87 @@ declare function runBrandKitStep(deps: BrandKitDeps, req: BrandKitStepRequest): 
  * Approves a generated kit and snapshots it. The newest approved kit is the active one.
  * PLAT-618 P3: Approve is a hard preflight gate (required fields, colors, fonts, logo URL). The
  * code repairs (3 different retries) are saved on the kit; a kit that still fails is refused with
- * why and how to pass, unless an owner passes it with a written reason (audited on the record).
+ * why and how to pass, files the system-fix card per failing check (Rob 12/7: no overrides, nobody
+ * passes it by hand), and reruns once the fix ships (rerunSystemFixedKits).
  */
 declare function approveBrandKit(store: BrandKitStore, req: {
     workspaceId: BrandWorkspaceId;
     kitId: string;
     createdBy?: string | null;
-    /** Owner override: a written reason (10+ characters). */
-    override?: {
-        reason: string;
-    } | null;
     /** false skips the logo probe (tests). */
     fetch?: typeof fetch | false;
     /** Board card on a failed preflight (PLAT-525 through board-notify). */
     notify?: PreflightItemNotify;
+    /** PLAT-936: the other brands' approved kits (default store.otherBrandKits). Their names and topics must not be in this kit. */
+    otherBrandKits?: ReadonlyArray<Pick<BrandKit, 'workspaceId' | 'title' | 'inputs' | 'outputJson'>>;
+    /**
+     * QA #254 (R3): the kit was made by the system (e.g. the lite-brand provision job), not a person:
+     * a refusal records it on the system-fix link, so the rerun REGENERATES it (the same generator)
+     * when a failing check is the generator's fault, then runs Approve.
+     */
+    systemMade?: {
+        by: string;
+        product?: string;
+    };
 }): Promise<BrandKitStepResult>;
+/** QA #254 (item 6): a refused kit's link to its system-fix cards (one per brand + failing check). */
+type BrandKitSystemFixLink = {
+    brand: string;
+    at: string;
+    checks: Array<{
+        checkId: string;
+        version: number;
+    }>;
+    reruns: string[];
+    systemMade?: {
+        by: string;
+        product?: string;
+    };
+};
+/**
+ * QA #254 (R3): kit checks that judge what the strategy generator wrote (fields, colors, fonts, the
+ * other brands' lines). A system-made kit failing one of these is regenerated on its rerun; the logo
+ * link is an asset on the web, not generator output.
+ */
+declare const KIT_GENERATOR_FAULT_CHECKS: readonly string[];
+declare function readKitSystemFixLink(outputJson: unknown): BrandKitSystemFixLink | null;
+/**
+ * QA #254 (item 6; Rob: a refused item reruns after its system fix ships, no person): every refused
+ * kit linked to system-fix cards runs Approve again (approveBrandKit: the full kit check, approve on a
+ * pass, else refused again with a new card) once a linked fix shipped: the check version moved past
+ * the one it failed on, or a done card it has not rerun for. One rerun per kit per fix (recorded on
+ * the kit before the rerun by the store's atomic markKitRerun).
+ */
+declare function rerunSystemFixedKits(store: BrandKitStore, opts: {
+    /** Refused kits with a system-fix link (the host's kit table). */
+    list(): Promise<Array<{
+        workspaceId: BrandWorkspaceId;
+        kitId: string;
+    }>>;
+    /** Done system-fix cards for a brand + check (@hskrg/board-notify preflightGlobalFixCardDone with its marker); null = none / unknown. */
+    card(brand: string, checkId: string): Promise<{
+        doneCardIds: string[];
+    } | null>;
+    notify?(workspaceId: BrandWorkspaceId): PreflightItemNotify | undefined;
+    /**
+     * QA #254 (R3): the same strategy generator the kit was made with (the host's generateStrategy),
+     * for a system-made kit whose failing check is the generator's fault. One generation per kit per
+     * shipped fix. Not set = a generator-fault kit is re-checked as stored.
+     */
+    regenerate?(kit: BrandKit, product?: string): Promise<Pick<BrandKit, 'outputMd' | 'outputJson' | 'yamlTokens' | 'model'> | null>;
+    limit?: number;
+}): Promise<{
+    rerun: string[];
+    approved: string[];
+    regenerated: string[];
+    superseded: string[];
+}>;
+/**
+ * Rob 12/7 (QA #254): a refused kit never waits on a person. Its failed card event carries globalFix
+ * (every failing check), so @hskrg/board-notify files the ONE system-fix card per brand + check, the
+ * same card the social desk files; the kit reruns after the fix ships. No sink = nothing is sent.
+ */
+declare function kitSystemFixNotify(notify: PreflightItemNotify | undefined, record: PreflightRecord): PreflightItemNotify | undefined;
 type BrandKitEditResult = BrandKitStepResult;
 /**
  * Copies a kit (same or another workspace) as a new draft with its strategy, generation fields,
@@ -753,6 +934,38 @@ declare function knownBrandIntake(workspaceId: string): BrandKitInputs | null;
 type BrandPreflightSeed = Pick<BrandGenerationProfile, 'brandNames' | 'bannedPhrases'>;
 /** A fresh copy of a brand's seeded preflight fields ({} when none). */
 declare function brandPreflightSeed(product: BrandProduct): BrandPreflightSeed;
+/**
+ * PLAT-772 (Rob 12/7, 2:39-2:41 PM ET): what a brand's post images may show.
+ * - No images of people, for EVERY brand and client desk (stock and Unsplash included). This is the
+ *   shared default (@hskrg/social image.no-people, qa.no-people); a kit can only name the people who
+ *   may appear (allowedPeople: RCG's own Rob Gregory). Everyone else still fails.
+ * - demoScreenshots: the brand's OWN demo and example sites. A screenshot of one may be the post's
+ *   image; preflight (image.screenshot-in-frame) and the Gemini final QA pass it when it is
+ *   readable and fully in frame and fail it only when it is unreadable, cropped or cut off.
+ *   Banned names (@hskrg/social SOCIAL_BANNED_BRANDING) still fail inside the screenshot, and a
+ *   banned name is never an allowed demo name (demo.onpavilion.com shows Riverside and The Perch, so
+ *   only its pages without them pass).
+ * A desk spreads these onto its preflight brand (demoScreenshots, allowedPeople); the shared
+ * social code names no brand.
+ */
+type BrandImageRules = {
+    demoScreenshots?: {
+        names: string[];
+        domains: string[];
+    };
+    /** The only people who may appear in this brand's images (identified by the post, never guessed from a face). */
+    allowedPeople?: string[];
+};
+/** A fresh copy of a brand's image rules ({} when it has none). */
+declare function brandImageRules(product: BrandProduct | string | null | undefined): BrandImageRules;
+/** The same rules in the shape the social preflight brand / final QA brand take ({} when none). */
+declare function socialImageRulesFor(product: BrandProduct | string | null | undefined): {
+    demoScreenshots?: {
+        names: string[];
+        domains: string[];
+    };
+    allowedPeople?: string[];
+};
 /** Where a preflight brand field came from (reported on the PR and in alerts). */
 type KitFieldSource = 'live kit' | 'missing';
 /**
@@ -1062,7 +1275,7 @@ type WorkspaceBrandKitApi = {
         kit: BrandKit;
         warning?: string;
     }>;
-    approve(kitId: string, overrideReason?: string): Promise<BrandKit>;
+    approve(kitId: string): Promise<BrandKit>;
     exportUrl(kitId: string): string;
     /** Present only when the app's export route serves format=docx (opts.docx). */
     exportDocxUrl?(kitId: string): string;
@@ -1097,7 +1310,7 @@ declare function workspaceBrandKitApi(workspaceId: string, opts?: WorkspaceBrand
  * and fonts valid, the logo URL reachable (only a definite 404 or 410 fails, the blog and writing
  * link rule). Every check has 3 different retries, all fast code repairs (no writer call inside
  * the Approve request): fill from the kit's own inputs, use what was read from the live site, then
- * drop the bad value or hold for a person. The record lives on outputJson.preflight.
+ * drop the bad value or file a system-fix card (Rob 12/7: never held for a person). The record lives on outputJson.preflight.
  */
 
 declare const BRAND_KIT_PREFLIGHT_TARGET: {
@@ -1113,7 +1326,20 @@ type BrandKitPreflightInput = {
             status: number | string;
         };
     };
+    /**
+     * PLAT-936 (Rob 12/7): the other brands in the registry (their approved kits: names, aliases and
+     * topic lines; otherBrandProfileFromKit). Empty or omitted: brand-kit.other-brand-topics passes.
+     */
+    otherBrands?: readonly OtherBrandProfile[];
+    /** QA 12/7: why the registry could not be read (no store method, a read error). The check FAILS closed. */
+    otherBrandsError?: string;
 };
+/** A kit's own names (generation.brandNames + the brand name). */
+declare function kitBrandNames(k: Pick<BrandKit, 'title' | 'inputs' | 'outputJson'>): string[];
+/** A kit's distinctive topic lines: SEO pillars, social angles (series), ICP pains / desires / jobs. */
+declare function kitTopicLines(o: Partial<BrandOutputJson> | null | undefined): string[];
+/** PLAT-936: one registry entry for another brand, from its approved kit (names + topic lines). */
+declare function otherBrandProfileFromKit(k: Pick<BrandKit, 'workspaceId' | 'title' | 'inputs' | 'outputJson'>): OtherBrandProfile;
 /** #RGB or #RRGGBB. */
 declare function isValidHexColor(v: unknown): boolean;
 /** Code repair: "FFAA00", "#FFAA00 ", "rgb(255, 170, 0)" become "#ffaa00"; anything else null. */
@@ -1126,7 +1352,13 @@ declare const brandKitRequiredFieldsCheck: PreflightCheck<BrandKitPreflightInput
 declare const brandKitColorsCheck: PreflightCheck<BrandKitPreflightInput>;
 declare const brandKitFontsCheck: PreflightCheck<BrandKitPreflightInput>;
 declare const brandKitLogoCheck: PreflightCheck<BrandKitPreflightInput>;
-declare const BRAND_KIT_PREFLIGHT_CHECKS: readonly [PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>];
+/**
+ * PLAT-936 (Rob 12/7): the kit carries no other brand's names or topics (BR's kit held six Pavilion
+ * school topics: staff home, messages, memberships, pages, programs, events). Its pillars, angles,
+ * ICP lines and positioning are matched against the other brands in the registry (input.otherBrands).
+ */
+declare const brandKitOtherBrandTopicsCheck: PreflightCheck<BrandKitPreflightInput>;
+declare const BRAND_KIT_PREFLIGHT_CHECKS: readonly [PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>, PreflightCheck<BrandKitPreflightInput>];
 declare function brandKitPreflightRegistry(extra?: readonly PreflightCheck<BrandKitPreflightInput>[]): PreflightRegistry<BrandKitPreflightInput>;
 /** The kit content the record is for (the stored record itself is not part of it). */
 declare function brandKitPreflightFingerprint(k: Pick<BrandKit, 'title' | 'inputs' | 'outputJson'>): string;
@@ -1148,13 +1380,46 @@ type BrandKitPreflightResult = {
     outputJson: BrandOutputJson | null;
     changed: boolean;
 };
+/** PLAT-876: this package's version, stamped on the generator in the preflight cause log. */
+declare const BRAND_KIT_PACKAGE_VERSION = "1.4.26";
+/**
+ * PLAT-876: who made the kit: generateStrategy (the brand-strategy prompt) with the model the kit
+ * stored. A kit with no model and no output was not generated here (null).
+ */
+declare function brandKitGenerator(k: {
+    model?: string | null;
+    outputJson?: unknown;
+}): PreflightGenerator | null;
+/** PLAT-876: the kit inputs that mattered, as counts and flags (never the kit's words). */
+declare function brandKitCauseInputs(i: BrandKitPreflightInput): PreflightCauseInputs;
+/** PLAT-876: the cause context for a kit (desk Brand kit, the generator, brandKitCauseInputs). */
+declare function brandKitCauseContext(k: Pick<BrandKit, 'id'> & {
+    model?: string | null;
+    outputJson?: unknown;
+}, cause?: {
+    brand?: string;
+    workspace?: string;
+    generator?: PreflightGenerator | null;
+}): PreflightCauseContext<BrandKitPreflightInput>;
 /** Run the kit preflight with its 3 code retries. Probes the logo once unless `fetch` is false. */
-declare function preflightBrandKit(k: Pick<BrandKit, 'id' | 'title' | 'inputs' | 'outputJson'>, opts?: {
+declare function preflightBrandKit(k: Pick<BrandKit, 'id' | 'title' | 'inputs' | 'outputJson'> & {
+    model?: string | null;
+}, opts?: {
     fetch?: typeof fetch | false;
     now?: () => Date;
     registry?: PreflightRegistry<BrandKitPreflightInput>;
+    /** PLAT-876: brand and workspace (and a generator other than generateStrategy) for the causes. */
+    cause?: {
+        brand?: string;
+        workspace?: string;
+        generator?: PreflightGenerator | null;
+    };
+    /** PLAT-876: the kit's stored record. Default outputJson.preflight; its causes are appended to. */
+    previous?: PreflightRecord | null;
+    /** PLAT-936: the other brands in the registry (brand-kit.other-brand-topics). */
+    otherBrands?: readonly OtherBrandProfile[];
+    /** QA 12/7: the registry could not be read; brand-kit.other-brand-topics fails closed. */
+    otherBrandsError?: string;
 }): Promise<BrandKitPreflightResult>;
-/** An owner passes a kit from review with a written reason (throws without one). */
-declare function overrideBrandKitPreflight(record: PreflightRecord, by: string, reason: string, k: Pick<BrandKit, 'title' | 'inputs' | 'outputJson'>): PreflightRecord;
 
-export { BRAND_IMAGE_SOURCES, BRAND_KIT_PREFLIGHT_CHECKS, BRAND_KIT_PREFLIGHT_TARGET, BRAND_PALETTES, BRAND_PRODUCTS, BRAND_VIBES, type BrandAiConfig, type BrandCompetitorInput, type BrandCtaLink, type BrandFetch, type BrandFollowup, type BrandGenerationProfile, type BrandGrowthPillar, type BrandImageSource, type BrandKit, type BrandKitDeps, type BrandKitEditResult, type BrandKitFieldPatch, type BrandKitInputs, type BrandKitPatch, type BrandKitPreflightInput, type BrandKitPreflightResult, type BrandKitStatus, type BrandKitStepRequest, type BrandKitStepResult, type BrandKitStore, type BrandLockedColors, type BrandLogoConcept, type BrandLogoStore, type BrandOffer, type BrandOutputJson, type BrandPalette, type BrandPreflightSeed, type BrandProduct, type BrandSocialLink, type BrandVibe, type BrandWorkspaceId, CLASS_BRAND_VIBES, CLASS_PALETTES, type ClassBrandColors, type ClassBrandVibe, type ClassPalette, type CompanyPreflightBrand, type FollowupsResult, GENERATION_DESKS, GENERATION_GUARD_LINES, GENERIC_PHRASES, type GenerationAudit, type GenerationDesk, type GenerationDirection, type GenerationDirectionPreset, type GenerationInput, type GenerationSourceMode, type KitFieldSource, type KitWorkspaceTarget, LOGO_IMAGE_MODELS, type LogoConceptInput, type PreflightRecord, RESERVED_KIT_WORKSPACES, type SiteColors, type SiteFonts, type SocialWriterFields, type StrategyResult, type WorkspaceBrandKitApi, type WorkspaceBrandKitApiOptions, applyBrandKitDirectives, applySiteTokens, approveBrandKit, approvedKitVoiceIds, assertClientKitWorkspace, blogDirectionBlock, brandKitColorsCheck, brandKitFontsCheck, brandKitLogoCheck, brandKitPreflightFingerprint, brandKitPreflightRecord, brandKitPreflightRegistry, brandKitRequiredFieldsCheck, brandPreflightSeed, brandSystemPrompt, buildCanvaLogoBrief, buildGenerationInput, buildLogoPrompt, buildYamlTokens, canvaBriefFromKit, checkGenerationGuards, cleanFontName, clientKitTargets, cloneBrandKit, colorsFromCustom, colorsFromHtml, colorsFromPalette, companyBrandIntake, createBrandKitDraft, customerBrandIntake, directionFetcher, directionFromRequest, directionPromptLines, exportGuidelinesFile, fetchWebsiteContext, findFirstPersonPlural, findWritingTermHits, firstPersonStrategy, fontsFromHtml, generateFollowups, generateLogoConcepts, generateStrategy, generationAudit, generationPromptBlock, generationTouched, imageSourceAllowed, intakeFromSite, isDirectionEmpty, isReservedKitWorkspace, isValidFontName, isValidHexColor, kitBelongsTo, kitCtaUrls, kitLockedColors, kitProblems, kitWithDirection, knownBrandIntake, legacyCustomerWorkspaceId, mergeDirection, normalizeDirection, normalizeGenerationProfile, normalizeHexColor, normalizeImageSources, normalizePreset, normalizePresets, normalizeStrategy, offerUrlsWithDirection, overrideBrandKitPreflight, paletteById, paletteToVibeNotes, palettesForVibe, parseBrandColorsFromNotes, preflightBrandKit, presetsForDesk, probeBrandKitLogo, profilePromptLines, readGenerationAudit, renderMarkdown, resolveColorToHex, runBrandKitStep, saveBrandKitFields, saveDirectionPresets, scoreBrandHex, siteTokensSummary, socialLinksFromHtml, socialPreflightBrandFromKit, socialWriterFields, tenantBrandIntake, tenantWorkspaceId, toFirstPersonSingular, topicWithDirection, upsertPreset, voiceDontTerms, withLogoConcepts, workspaceBrandKitApi };
+export { BRAND_IMAGE_SOURCES, BRAND_KIT_PACKAGE_VERSION, BRAND_KIT_PREFLIGHT_CHECKS, BRAND_KIT_PREFLIGHT_TARGET, BRAND_PALETTES, BRAND_PRODUCTS, BRAND_VIBES, type BrandAiConfig, type BrandCompetitorInput, type BrandCtaLink, type BrandFetch, type BrandFollowup, type BrandGenerationProfile, type BrandGrowthPillar, type BrandImageRules, type BrandImageSource, type BrandKit, type BrandKitDeps, type BrandKitEditResult, type BrandKitFieldPatch, type BrandKitInputs, type BrandKitPatch, type BrandKitPreflightInput, type BrandKitPreflightResult, type BrandKitStatus, type BrandKitStepRequest, type BrandKitStepResult, type BrandKitStore, type BrandKitSystemFixLink, type BrandLockedColors, type BrandLogoConcept, type BrandLogoStore, type BrandOffer, type BrandOutputJson, type BrandPalette, type BrandPreflightSeed, type BrandProduct, type BrandSocialLink, type BrandVibe, type BrandWorkspaceId, CLASS_BRAND_VIBES, CLASS_PALETTES, type ClassBrandColors, type ClassBrandVibe, type ClassPalette, type CompanyPreflightBrand, type FollowupsResult, GENERATION_DESKS, GENERATION_GUARD_LINES, GENERIC_PHRASES, type GenerationAudit, type GenerationDesk, type GenerationDirection, type GenerationDirectionPreset, type GenerationInput, type GenerationSourceMode, KIT_GENERATOR_FAULT_CHECKS, type KitFieldSource, type KitWorkspaceTarget, LOGO_IMAGE_MODELS, type LogoConceptInput, type PreflightRecord, RESERVED_KIT_WORKSPACES, type SiteColors, type SiteFonts, type SocialWriterFields, type StrategyResult, type WorkspaceBrandKitApi, type WorkspaceBrandKitApiOptions, applyBrandKitDirectives, applySiteTokens, approveBrandKit, approvedKitVoiceIds, assertClientKitWorkspace, blogDirectionBlock, brandImageRules, brandKitCauseContext, brandKitCauseInputs, brandKitColorsCheck, brandKitFontsCheck, brandKitGenerator, brandKitLogoCheck, brandKitOtherBrandTopicsCheck, brandKitPreflightFingerprint, brandKitPreflightRecord, brandKitPreflightRegistry, brandKitRequiredFieldsCheck, brandPreflightSeed, brandSystemPrompt, buildCanvaLogoBrief, buildGenerationInput, buildLogoPrompt, buildYamlTokens, canvaBriefFromKit, checkGenerationGuards, cleanFontName, clientKitTargets, cloneBrandKit, colorsFromCustom, colorsFromHtml, colorsFromPalette, companyBrandIntake, createBrandKitDraft, customerBrandIntake, directionFetcher, directionFromRequest, directionPromptLines, exportGuidelinesFile, fetchWebsiteContext, findFirstPersonPlural, findWritingTermHits, firstPersonStrategy, fontsFromHtml, generateFollowups, generateLogoConcepts, generateStrategy, generationAudit, generationPromptBlock, generationTouched, imageSourceAllowed, intakeFromSite, isDirectionEmpty, isReservedKitWorkspace, isValidFontName, isValidHexColor, kitBelongsTo, kitBrandNames, kitCtaUrls, kitLockedColors, kitProblems, kitSystemFixNotify, kitTopicLines, kitWithDirection, knownBrandIntake, legacyCustomerWorkspaceId, mergeDirection, normalizeDirection, normalizeGenerationProfile, normalizeHexColor, normalizeImageSources, normalizePreset, normalizePresets, normalizeStrategy, offerUrlsWithDirection, otherBrandProfileFromKit, paletteById, paletteToVibeNotes, palettesForVibe, parseBrandColorsFromNotes, preflightBrandKit, presetsForDesk, probeBrandKitLogo, profilePromptLines, readGenerationAudit, readKitSystemFixLink, renderMarkdown, rerunSystemFixedKits, resolveColorToHex, runBrandKitStep, saveBrandKitFields, saveDirectionPresets, scoreBrandHex, siteTokensSummary, socialImageRulesFor, socialLinksFromHtml, socialPreflightBrandFromKit, socialWriterFields, tenantBrandIntake, tenantWorkspaceId, toFirstPersonSingular, topicWithDirection, upsertPreset, voiceDontTerms, withLogoConcepts, workspaceBrandKitApi };

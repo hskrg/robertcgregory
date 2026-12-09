@@ -50,6 +50,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var src_exports = {};
 __export(src_exports, {
   BRAND_IMAGE_SOURCES: () => BRAND_IMAGE_SOURCES,
+  BRAND_KIT_PACKAGE_VERSION: () => BRAND_KIT_PACKAGE_VERSION,
   BRAND_KIT_PREFLIGHT_CHECKS: () => BRAND_KIT_PREFLIGHT_CHECKS,
   BRAND_KIT_PREFLIGHT_TARGET: () => BRAND_KIT_PREFLIGHT_TARGET,
   BRAND_PALETTES: () => BRAND_PALETTES,
@@ -60,6 +61,7 @@ __export(src_exports, {
   GENERATION_DESKS: () => GENERATION_DESKS,
   GENERATION_GUARD_LINES: () => GENERATION_GUARD_LINES,
   GENERIC_PHRASES: () => GENERIC_PHRASES,
+  KIT_GENERATOR_FAULT_CHECKS: () => KIT_GENERATOR_FAULT_CHECKS,
   LOGO_IMAGE_MODELS: () => LOGO_IMAGE_MODELS,
   RESERVED_KIT_WORKSPACES: () => RESERVED_KIT_WORKSPACES,
   applyBrandKitDirectives: () => applyBrandKitDirectives,
@@ -68,9 +70,14 @@ __export(src_exports, {
   approvedKitVoiceIds: () => approvedKitVoiceIds,
   assertClientKitWorkspace: () => assertClientKitWorkspace,
   blogDirectionBlock: () => blogDirectionBlock,
+  brandImageRules: () => brandImageRules,
+  brandKitCauseContext: () => brandKitCauseContext,
+  brandKitCauseInputs: () => brandKitCauseInputs,
   brandKitColorsCheck: () => brandKitColorsCheck,
   brandKitFontsCheck: () => brandKitFontsCheck,
+  brandKitGenerator: () => brandKitGenerator,
   brandKitLogoCheck: () => brandKitLogoCheck,
+  brandKitOtherBrandTopicsCheck: () => brandKitOtherBrandTopicsCheck,
   brandKitPreflightFingerprint: () => brandKitPreflightFingerprint,
   brandKitPreflightRecord: () => brandKitPreflightRecord,
   brandKitPreflightRegistry: () => brandKitPreflightRegistry,
@@ -114,9 +121,12 @@ __export(src_exports, {
   isValidFontName: () => isValidFontName,
   isValidHexColor: () => isValidHexColor,
   kitBelongsTo: () => kitBelongsTo,
+  kitBrandNames: () => kitBrandNames,
   kitCtaUrls: () => kitCtaUrls,
   kitLockedColors: () => kitLockedColors,
   kitProblems: () => kitProblems,
+  kitSystemFixNotify: () => kitSystemFixNotify,
+  kitTopicLines: () => kitTopicLines,
   kitWithDirection: () => kitWithDirection,
   knownBrandIntake: () => knownBrandIntake,
   legacyCustomerWorkspaceId: () => legacyCustomerWorkspaceId,
@@ -129,7 +139,7 @@ __export(src_exports, {
   normalizePresets: () => normalizePresets,
   normalizeStrategy: () => normalizeStrategy,
   offerUrlsWithDirection: () => offerUrlsWithDirection,
-  overrideBrandKitPreflight: () => overrideBrandKitPreflight,
+  otherBrandProfileFromKit: () => otherBrandProfileFromKit,
   paletteById: () => paletteById,
   paletteToVibeNotes: () => paletteToVibeNotes,
   palettesForVibe: () => palettesForVibe,
@@ -139,13 +149,16 @@ __export(src_exports, {
   probeBrandKitLogo: () => probeBrandKitLogo,
   profilePromptLines: () => profilePromptLines,
   readGenerationAudit: () => readGenerationAudit,
+  readKitSystemFixLink: () => readKitSystemFixLink,
   renderMarkdown: () => renderMarkdown,
+  rerunSystemFixedKits: () => rerunSystemFixedKits,
   resolveColorToHex: () => resolveColorToHex,
   runBrandKitStep: () => runBrandKitStep,
   saveBrandKitFields: () => saveBrandKitFields,
   saveDirectionPresets: () => saveDirectionPresets,
   scoreBrandHex: () => scoreBrandHex,
   siteTokensSummary: () => siteTokensSummary,
+  socialImageRulesFor: () => socialImageRulesFor,
   socialLinksFromHtml: () => socialLinksFromHtml,
   socialPreflightBrandFromKit: () => socialPreflightBrandFromKit,
   socialWriterFields: () => socialWriterFields,
@@ -637,6 +650,164 @@ function createPreflightRegistry(checks = [], opts = {}) {
   for (const c of checks) registry.register(c);
   return registry;
 }
+var PREFLIGHT_CAUSE_MAX = 30;
+var PREFLIGHT_CAUSE_ATTEMPTS_MAX = 20;
+var INPUT_KEYS_MAX = 12;
+function cut(text2, max) {
+  return String(text2 != null ? text2 : "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]").slice(0, max);
+}
+function safeCauseInputs(raw) {
+  const out = {};
+  for (const [k, v] of Object.entries(raw || {})) {
+    if (Object.keys(out).length >= INPUT_KEYS_MAX) break;
+    const key = String(k).slice(0, 40);
+    if (v === null || typeof v === "boolean") out[key] = v;
+    else if (typeof v === "number") {
+      if (Number.isFinite(v)) out[key] = Math.round(v * 100) / 100;
+    } else if (typeof v === "string") {
+      if (v.length <= 40 && !v.includes("@") && !/\d{7,}/.test(v)) out[key] = v;
+    }
+  }
+  return out;
+}
+function safeCauseMeasured(v) {
+  if (v === null || v === void 0) return null;
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  if (v.length > 40 || v.includes("@") || /\d{7,}/.test(v)) return null;
+  return cut(v, 40);
+}
+function safeCauseLimit(v) {
+  const out = safeCauseMeasured(v);
+  return typeof out === "boolean" ? String(out) : out;
+}
+function scrubCause(c) {
+  return __spreadProps(__spreadValues({}, c), {
+    title: cut(c.title, 120),
+    desk: cut(c.desk, 40),
+    brand: cut(c.brand, 60),
+    workspace: cut(c.workspace, 80),
+    itemId: cut(c.itemId, 120),
+    generator: safeGenerator(c.generator),
+    inputs: safeCauseInputs(c.inputs),
+    measured: safeCauseMeasured(c.measured),
+    limit: safeCauseLimit(c.limit),
+    reason: cut(c.reason, 200),
+    attempts: (c.attempts || []).map((s) => {
+      const out = __spreadProps(__spreadValues({}, s), { changed: cut(s.changed, 200) });
+      if ("measured" in s) out.measured = safeCauseMeasured(s.measured);
+      if ("reason" in s) out.reason = cut(s.reason, 200);
+      return out;
+    })
+  });
+}
+function safeGenerator(g) {
+  if (!g || typeof g !== "object") return null;
+  const r = g;
+  const fn = cut(r.fn, 80).trim();
+  if (!fn) return null;
+  const opt = (k, max = 80) => typeof r[k] === "string" && String(r[k]).trim() ? { [k]: cut(r[k], max).trim() } : {};
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues(__spreadValues({ fn }, opt("pkg")), opt("version", 40)), opt("template")), opt("promptHash", 64)), opt("model", 60));
+}
+function preflightCausesFromAttempts(opts) {
+  var _a;
+  const ctx = opts.context || {};
+  const causes = /* @__PURE__ */ new Map();
+  for (const a of opts.attempts) {
+    const failing = new Map(a.failures.map((f) => [f.checkId, f]));
+    for (const [id, cause] of causes) {
+      const step3 = a.steps.find((s) => s.checkId === id);
+      const still = failing.get(id);
+      cause.attempts.push(__spreadValues(__spreadValues({
+        via: "retry",
+        n: a.n,
+        at: a.at,
+        changed: a.error ? "The retry errored; nothing changed." : step3 ? `Step ${step3.step}: ${step3.label}` : "Nothing for this check (another check was being fixed).",
+        passed: !still
+      }, still ? { measured: safeCauseMeasured(still.measured), reason: cut(still.reason, 200) } : {}), a.error ? { reason: cut(a.error, 200) } : {}));
+    }
+    for (const f of a.failures) {
+      if (causes.has(f.checkId)) continue;
+      const input = opts.inputAt ? opts.inputAt(a.n) : void 0;
+      const gen = typeof ctx.generator === "function" ? input !== void 0 ? ctx.generator(f.checkId, input) : null : (_a = ctx.generator) != null ? _a : null;
+      let inputs = {};
+      try {
+        inputs = ctx.inputs && input !== void 0 ? safeCauseInputs(ctx.inputs(input, f.checkId)) : {};
+      } catch (e) {
+        inputs = {};
+      }
+      causes.set(f.checkId, __spreadProps(__spreadValues({
+        checkId: f.checkId,
+        version: f.version,
+        title: cut(f.title, 120),
+        desk: cut(ctx.desk || "", 40),
+        brand: cut(ctx.brand || "", 60),
+        workspace: cut(ctx.workspace || "", 80),
+        itemId: cut(ctx.itemId || "", 120),
+        kind: opts.target.kind
+      }, opts.target.channel ? { channel: opts.target.channel } : {}), {
+        generator: safeGenerator(gen),
+        inputs,
+        measured: safeCauseMeasured(f.measured),
+        limit: safeCauseLimit(f.limit),
+        reason: cut(f.reason, 200),
+        blocker: f.blocker,
+        at: a.at,
+        attempts: [
+          {
+            via: a.n === 0 ? opts.recheck ? "recheck" : "create" : "retry",
+            n: a.n,
+            at: a.at,
+            changed: a.n === 0 ? opts.recheck ? "Checked again." : "First check." : "A retry for another check brought this one in.",
+            passed: false,
+            measured: safeCauseMeasured(f.measured),
+            reason: cut(f.reason, 200)
+          }
+        ]
+      }));
+    }
+  }
+  return [...causes.values()].slice(0, PREFLIGHT_CAUSE_MAX);
+}
+var stepKey = (s) => `${s.via}|${s.n}|${s.at}`;
+function capSteps(steps) {
+  if (steps.length <= PREFLIGHT_CAUSE_ATTEMPTS_MAX) return steps;
+  return [steps[0], ...steps.slice(steps.length - (PREFLIGHT_CAUSE_ATTEMPTS_MAX - 1))];
+}
+function mergePreflightCauses(previous, next, at) {
+  const prev = (previous || []).filter((c) => c && typeof c === "object" && c.checkId);
+  if (!prev.length) return next.map((c) => __spreadProps(__spreadValues({}, c), { attempts: capSteps([...c.attempts]) }));
+  const out = prev.map(scrubCause);
+  const byId = new Map(out.map((c) => [c.checkId, c]));
+  const seenNow = /* @__PURE__ */ new Set();
+  for (const n of next) {
+    seenNow.add(n.checkId);
+    const old = byId.get(n.checkId);
+    if (!old) {
+      out.push(__spreadProps(__spreadValues({}, n), { attempts: [...n.attempts] }));
+      byId.set(n.checkId, out[out.length - 1]);
+      continue;
+    }
+    const have = new Set(old.attempts.map(stepKey));
+    for (const s of n.attempts) if (!have.has(stepKey(s))) old.attempts.push(s);
+    if (!old.generator && n.generator) old.generator = n.generator;
+    if (!Object.keys(old.inputs || {}).length && Object.keys(n.inputs).length) old.inputs = n.inputs;
+    for (const k of ["desk", "brand", "workspace", "itemId"]) if (!old[k] && n[k]) old[k] = n[k];
+  }
+  for (const c of out) {
+    if (seenNow.has(c.checkId)) continue;
+    const last = c.attempts[c.attempts.length - 1];
+    if (last && last.passed) continue;
+    if (c.attempts.some((s) => s.at === at && s.via === "recheck")) continue;
+    c.attempts.push({ via: "recheck", n: 0, at, changed: "Checked again.", passed: true });
+  }
+  return out.map((c) => __spreadProps(__spreadValues({}, c), { attempts: capSteps(c.attempts) })).slice(-PREFLIGHT_CAUSE_MAX);
+}
+function readPreflightCauses(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((c) => Boolean(c && typeof c === "object" && typeof c.checkId === "string" && Array.isArray(c.attempts)));
+}
 var PREFLIGHT_MAX_RETRIES = 3;
 function safePreflightText(text2, max = 500) {
   return String(text2 || "").replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/(access_token|refresh_token|client_secret|api_key|key|token|signature|X-Amz-Signature)=([^&\s]+)/gi, "$1=[redacted]").replace(/sk-[A-Za-z0-9_-]{8,}/g, "[redacted]").slice(0, max);
@@ -777,10 +948,25 @@ function reviewItem(registry, last, attempts, allSkipped = []) {
   };
 }
 function buildPreflightRecord(opts) {
-  var _a, _b;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   const last = opts.attempts[opts.attempts.length - 1];
   const review = opts.pass ? [] : last.failures.map((f) => reviewItem(opts.registry, f, opts.attempts, opts.skipped));
-  return __spreadValues(__spreadValues({
+  const at = ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString();
+  const prevCauses = (_c = (_b = opts.cause) == null ? void 0 : _b.previous) == null ? void 0 : _c.causes;
+  let causes = [];
+  try {
+    const fresh = preflightCausesFromAttempts({
+      attempts: opts.attempts,
+      target: opts.target,
+      context: (_d = opts.cause) == null ? void 0 : _d.context,
+      inputAt: (_e = opts.cause) == null ? void 0 : _e.inputAt,
+      recheck: Boolean((_f = opts.cause) == null ? void 0 : _f.previous)
+    });
+    causes = mergePreflightCauses(prevCauses, fresh, ((_g = opts.attempts[0]) == null ? void 0 : _g.at) || at);
+  } catch (e) {
+    causes = prevCauses ? [...prevCauses] : [];
+  }
+  return __spreadValues(__spreadValues(__spreadValues({
     schema: 1,
     status: opts.pass ? "passed" : "needs_review",
     target: opts.target,
@@ -789,10 +975,9 @@ function buildPreflightRecord(opts) {
     attempts: opts.attempts,
     review,
     howToPass: review.map((r) => `${r.title}: ${r.whatItTakes.criteria}`),
-    at: ((_a = opts.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString()
-  }, ((_b = opts.skipped) == null ? void 0 : _b.length) ? { skipped: [...opts.skipped] } : {}), opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {});
+    at
+  }, ((_h = opts.skipped) == null ? void 0 : _h.length) ? { skipped: [...opts.skipped] } : {}), opts.requiredPassed ? { requiredPassed: [...opts.requiredPassed] } : {}), (causes == null ? void 0 : causes.length) ? { causes } : {});
 }
-var PREFLIGHT_OVERRIDE_REASON_MIN = 10;
 var K = new Uint32Array([
   1116352408,
   1899447441,
@@ -915,7 +1100,7 @@ function readPreflightRecord(raw) {
   if (r.schema !== 1 || r.status !== "passed" && r.status !== "needs_review") return null;
   const arr = (v) => Array.isArray(v) ? v : [];
   const o = r.override && typeof r.override === "object" ? r.override : null;
-  return __spreadValues(__spreadValues(__spreadValues({
+  return __spreadValues(__spreadValues(__spreadValues(__spreadValues({
     schema: 1,
     status: r.status,
     target: r.target && typeof r.target === "object" ? r.target : { kind: "post-text" },
@@ -925,16 +1110,7 @@ function readPreflightRecord(raw) {
     review: arr(r.review),
     howToPass: arr(r.howToPass).map(String),
     at: String(r.at || "")
-  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
-}
-function overridePreflight(record, input) {
-  var _a;
-  const reason = String(input.reason || "").trim();
-  const by = String(input.by || "").trim();
-  if (!by) throw new Error("An override needs the owner who made it.");
-  if (reason.length < PREFLIGHT_OVERRIDE_REASON_MIN) throw new Error(`Write why this can pass review (at least ${PREFLIGHT_OVERRIDE_REASON_MIN} characters).`);
-  if (record.status === "passed") throw new Error("This item already passed preflight; there is nothing to override.");
-  return __spreadProps(__spreadValues({}, record), { override: { by, reason: reason.slice(0, 1e3), at: ((_a = input.at) != null ? _a : /* @__PURE__ */ new Date()).toISOString(), fingerprint: input.fingerprint } });
+  }, Array.isArray(r.skipped) && r.skipped.length ? { skipped: r.skipped } : {}), Array.isArray(r.requiredPassed) ? { requiredPassed: r.requiredPassed.map(String) } : {}), Array.isArray(r.causes) && r.causes.length ? { causes: readPreflightCauses(r.causes) } : {}), o && typeof o.reason === "string" && typeof o.by === "string" ? { override: { by: o.by, at: String(o.at || ""), reason: o.reason, fingerprint: String(o.fingerprint || "") } } : {});
 }
 function renderPreflightMarkdown(record, item) {
   var _a;
@@ -978,11 +1154,22 @@ async function stepPreflightJob(opts) {
   const now = (_a = opts.now) != null ? _a : (() => /* @__PURE__ */ new Date());
   const job = __spreadProps(__spreadValues({}, opts.job), { status: "running", attempts: [...opts.job.attempts], tried: [...opts.job.tried], usedSteps: __spreadValues({}, opts.job.usedSteps) });
   let input = opts.input;
-  const finish = (pass3) => ({
-    job,
-    input,
-    record: buildPreflightRecord({ registry: opts.registry, target: opts.target, attempts: job.attempts, checks: job.checks, pass: pass3, fingerprint: opts.fingerprint(input), at: now() })
-  });
+  const finish = (pass3) => {
+    var _a2;
+    return {
+      job,
+      input,
+      record: buildPreflightRecord(__spreadValues({
+        registry: opts.registry,
+        target: opts.target,
+        attempts: job.attempts,
+        checks: job.checks,
+        pass: pass3,
+        fingerprint: opts.fingerprint(input),
+        at: now()
+      }, opts.cause || opts.previous ? { cause: { context: opts.cause, inputAt: () => input, previous: (_a2 = opts.previous) != null ? _a2 : null } } : {}))
+    };
+  };
   if (!job.attempts.length) {
     const run = await runPreflight(opts.registry, input, opts.target);
     job.checks = run.checks;
@@ -1187,6 +1374,83 @@ var WRITING_DIRECTIVE = {
   signOff: d("text", { repair: "sign-off" }),
   subjectLength: d("text", { repair: "subject-length" })
 };
+var OTHER_BRAND_RUN_MIN = 6;
+var STOP = new Set(
+  "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
+);
+function otherBrandStems(text2) {
+  return (String(text2 || "").toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[’']s\b/g, "").match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !STOP.has(w)).map((w) => {
+    if (w.length > 5 && w.endsWith("ing")) return w.slice(0, -3);
+    if (w.length > 4 && w.endsWith("ed")) return w.slice(0, -2);
+    if (w.length > 4 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
+    if (w.length > 3 && w.endsWith("es") && /(ch|sh|x|ss)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+    return w;
+  });
+}
+function otherBrandUnits(text2) {
+  return String(text2 || "").split("\n").flatMap((l) => l.split(new RegExp("(?<=[.!?\u2026])\\s+"))).map((x) => x.trim()).filter(Boolean);
+}
+function escape(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function nameIn(text2, name) {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escape(name)}($|[^\\p{L}\\p{N}])`, "iu").test(text2);
+}
+function contains(hay, needle) {
+  if (!needle.length || needle.length > hay.length) return false;
+  for (let i = 0; i + needle.length <= hay.length; i++) if (needle.every((w, j) => hay[i + j] === w)) return true;
+  return false;
+}
+function longestRun(a, b) {
+  let best = 0;
+  const prev = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = 0;
+    for (let j = 1; j <= b.length; j++) {
+      const up = prev[j];
+      prev[j] = a[i - 1] === b[j - 1] ? diag + 1 : 0;
+      if (prev[j] > best) best = prev[j];
+      diag = up;
+    }
+  }
+  return best;
+}
+function unitCarriesLine(unit, line) {
+  const l = otherBrandStems(line);
+  if (!l.length) return false;
+  const u = otherBrandStems(unit);
+  if (l.length === 1) return u.length === 1 && u[0] === l[0];
+  if (l.length <= 4) return contains(u, l);
+  return longestRun(u, l) >= Math.min(l.length, OTHER_BRAND_RUN_MIN);
+}
+function findOtherBrandLines(text2, others, own = {}) {
+  const units = (Array.isArray(text2) ? text2 : [text2]).flatMap((t) => otherBrandUnits(t));
+  const ownNames = new Set((own.names || []).map((n) => String(n || "").trim().toLowerCase()).filter(Boolean));
+  const ownLines = new Set((own.lines || []).map((l) => otherBrandStems(l).join(" ")).filter(Boolean));
+  const hits = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (h) => {
+    const k = `${h.brand}|${h.kind}|${h.term.toLowerCase()}`;
+    if (!seen.has(k)) seen.add(k), hits.push(h);
+  };
+  for (const o of others) {
+    for (const raw of o.names) {
+      const name = String(raw || "").trim();
+      if (name.length < 3 || ownNames.has(name.toLowerCase())) continue;
+      const unit = units.find((u) => nameIn(u, name));
+      if (unit) add({ brand: o.brand, kind: "name", term: name, excerpt: unit.slice(0, 160) });
+    }
+    for (const raw of o.lines) {
+      const line = String(raw || "").trim();
+      const key = otherBrandStems(line).join(" ");
+      if (!key || ownLines.has(key)) continue;
+      const unit = units.find((u) => unitCarriesLine(u, line));
+      if (unit) add({ brand: o.brand, kind: "line", term: line.slice(0, 160), excerpt: unit.slice(0, 160) });
+    }
+  }
+  return hits;
+}
 
 // src/generate.ts
 var RULES = `Hard rules:
@@ -1886,6 +2150,25 @@ function approvedKitVoiceIds(input, approved) {
 
 // src/preflight.ts
 var BRAND_KIT_PREFLIGHT_TARGET = { kind: "brand-kit", channel: "brand-kit" };
+var kitStrs = (v) => Array.isArray(v) ? v.map((x) => String(x != null ? x : "").trim()).filter(Boolean) : [];
+function kitBrandNames(k) {
+  var _a, _b, _c;
+  return [...new Set([...kitStrs((_b = (_a = k.outputJson) == null ? void 0 : _a.generation) == null ? void 0 : _b.brandNames), String(((_c = k.inputs) == null ? void 0 : _c.brandName) || k.title || "").trim()].filter(Boolean))];
+}
+function kitTopicLines(o) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  return [.../* @__PURE__ */ new Set([
+    ...kitStrs((((_b = (_a = o == null ? void 0 : o.growth) == null ? void 0 : _a.seo) == null ? void 0 : _b.pillars) || []).map((p) => p == null ? void 0 : p.name)),
+    ...kitStrs((_d = (_c = o == null ? void 0 : o.growth) == null ? void 0 : _c.smm) == null ? void 0 : _d.angles),
+    ...kitStrs((_e = o == null ? void 0 : o.icp) == null ? void 0 : _e.pains),
+    ...kitStrs((_f = o == null ? void 0 : o.icp) == null ? void 0 : _f.desires),
+    ...kitStrs((_g = o == null ? void 0 : o.icp) == null ? void 0 : _g.jobs)
+  ])];
+}
+function otherBrandProfileFromKit(k) {
+  var _a;
+  return { brand: String(k.workspaceId || ((_a = k.inputs) == null ? void 0 : _a.brandName) || ""), names: kitBrandNames(k), lines: kitTopicLines(k.outputJson) };
+}
 var pass = (reason = "Passed.") => ({ pass: true, reason });
 var kit = (set) => ({ kind: "kit", set });
 function isValidHexColor(v) {
@@ -1941,11 +2224,11 @@ var brandKitRequiredFieldsCheck = {
     return { pass: false, measured: `missing ${missing.join(", ")}`, limit: "all present", reason: `The kit is missing: ${missing.join(", ")}.`, blocker: "source-material" };
   },
   howToPass: "The kit has a brand name, a positioning statement, a UVP, an ICP summary, at least one voice do and one voice don't, and at least one tone keyword.",
-  manualFix: "Fill the missing fields on the Brand desk (Edit), or Regenerate the strategy, then Approve.",
+  manualFix: "No manual step (Rob 12/7): the code repair fills the blanks from the kit's own inputs and Regenerate rewrites the strategy; after that a system-fix card is filed (the kit inputs or the writer) and the kit reruns once the fix ships.",
   ladder: [
     { label: "Fill the blanks from the kit's own inputs (pitch, brand name, vibe) in code", directives: [kit({ repair: "fill-from-inputs" })], blocker: "source-material" },
     { label: "Regenerate the strategy (the desk writer)", directives: [kit({ repair: "regenerate" })], blocker: "missing-generator-option" },
-    { label: "Hold the kit for a person to fill the fields", directives: [{ kind: "publish", set: { hold: "kit-fields" } }], blocker: "source-material" }
+    { label: "Automatic fixes used: file a system-fix card; the kit reruns after the fix ships (never held for a person)", directives: [kit({ systemFix: true })], blocker: "source-material" }
   ]
 };
 var brandKitColorsCheck = {
@@ -2017,7 +2300,38 @@ var brandKitLogoCheck = {
     { label: "Clear the logo URL (generators use no logo)", directives: [kit({ logo: "clear" })], blocker: "missing-asset" }
   ]
 };
-var BRAND_KIT_PREFLIGHT_CHECKS = [brandKitRequiredFieldsCheck, brandKitColorsCheck, brandKitFontsCheck, brandKitLogoCheck];
+var brandKitOtherBrandTopicsCheck = {
+  id: "brand-kit.other-brand-topics",
+  version: 1,
+  title: "No other brand's names or topics in the kit",
+  group: "Brand voice",
+  appliesTo: { kinds: ["brand-kit"] },
+  run(i) {
+    var _a, _b, _c;
+    if (i.otherBrandsError) return { pass: false, measured: "not measured", limit: "the other brands' approved kits", reason: `Not measured: ${i.otherBrandsError}`, blocker: "missing-asset" };
+    const others = i.otherBrands || [];
+    if (!others.length) return pass("No other brands in the registry to compare with.");
+    const o = i.kit.outputJson;
+    const own = { names: kitBrandNames(i.kit), lines: [] };
+    const hits = findOtherBrandLines([...kitTopicLines(o), ((_a = o == null ? void 0 : o.positioning) == null ? void 0 : _a.statement) || "", ((_b = o == null ? void 0 : o.positioning) == null ? void 0 : _b.uvp) || "", ((_c = o == null ? void 0 : o.icp) == null ? void 0 : _c.summary) || ""], others, own);
+    if (!hits.length) return pass();
+    return {
+      pass: false,
+      measured: `${hits.length} other-brand line${hits.length === 1 ? "" : "s"} (${[...new Set(hits.map((h) => h.brand))].join(", ")})`,
+      limit: "none",
+      reason: `The kit carries another brand's ${hits.map((h) => `${h.kind} "${h.term.slice(0, 60)}" (${h.brand})`).join("; ")}.`,
+      blocker: "source-material"
+    };
+  },
+  howToPass: "No pillar, social angle, ICP line or positioning line names another brand in the registry or repeats one of its topic lines (its kit pillars, angles and ICP lines).",
+  manualFix: "No manual step (Rob 12/7): the code repair drops another brand's lines and Regenerate rewrites from this brand's own inputs; after that a system-fix card is filed and the kit reruns once the fix ships.",
+  ladder: [
+    { label: "Drop the pillars, angles and ICP lines that belong to another brand (code)", directives: [kit({ repair: "drop-other-brand-topics" })], blocker: "source-material" },
+    { label: "Regenerate the strategy (the desk writer)", directives: [kit({ repair: "regenerate" })], blocker: "missing-generator-option" },
+    { label: "Automatic fixes used: file a system-fix card; the kit reruns after the fix ships (never held for a person)", directives: [kit({ systemFix: true })], blocker: "source-material" }
+  ]
+};
+var BRAND_KIT_PREFLIGHT_CHECKS = [brandKitRequiredFieldsCheck, brandKitColorsCheck, brandKitFontsCheck, brandKitLogoCheck, brandKitOtherBrandTopicsCheck];
 function brandKitPreflightRegistry(extra = []) {
   return createPreflightRegistry([...BRAND_KIT_PREFLIGHT_CHECKS, ...extra]);
 }
@@ -2052,7 +2366,7 @@ async function probeBrandKitLogo(url, f, timeoutMs = 6e3) {
   }
 }
 async function applyBrandKitDirectives(input, directives, hooks = {}) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
   const unsupported = [];
   const k = input.kit;
   const out = JSON.parse(JSON.stringify(k.outputJson || {}));
@@ -2060,22 +2374,30 @@ async function applyBrandKitDirectives(input, directives, hooks = {}) {
   let logoChanged = false;
   for (const d2 of directives) {
     const s = d2.set;
-    if (d2.kind === "publish") {
-      unsupported.push({ directive: d2, reason: "Held for a person: the kit inputs do not hold these fields.", blocker: "source-material" });
-    } else if (s.repair === "regenerate") {
+    if (s.repair === "regenerate") {
       unsupported.push({ directive: d2, reason: "Regenerate runs from the Brand desk (it is a long writer call, never inside Approve).", blocker: "missing-generator-option" });
+    } else if (s.systemFix) {
+      unsupported.push({ directive: d2, reason: "All automatic fixes are used: a system-fix card is filed for this check and the kit reruns after the fix ships. Nothing is held for a person.", blocker: "source-material" });
+    } else if (s.repair === "drop-other-brand-topics") {
+      const own = { names: kitBrandNames(k) };
+      const clean3 = (v) => (v || []).filter((x) => !findOtherBrandLines(String(x || ""), input.otherBrands || [], own).length);
+      const before = kitTopicLines(out).length;
+      if ((_c = (_b = out.growth) == null ? void 0 : _b.seo) == null ? void 0 : _c.pillars) out.growth.seo.pillars = out.growth.seo.pillars.filter((p) => !findOtherBrandLines(String((p == null ? void 0 : p.name) || ""), input.otherBrands || [], own).length);
+      if ((_e = (_d = out.growth) == null ? void 0 : _d.smm) == null ? void 0 : _e.angles) out.growth.smm.angles = clean3(out.growth.smm.angles);
+      if (out.icp) out.icp = __spreadProps(__spreadValues({}, out.icp), { pains: clean3(out.icp.pains), desires: clean3(out.icp.desires), jobs: clean3(out.icp.jobs) });
+      if (kitTopicLines(out).length === before) unsupported.push({ directive: d2, reason: "The other brand's words are in the positioning or summary, not a list line; Regenerate rewrites them, then a system-fix card is filed.", blocker: "source-material" });
     } else if (s.repair === "fill-from-inputs") {
-      const pitch = String(((_b = k.inputs) == null ? void 0 : _b.pitch) || "").trim();
+      const pitch = String(((_f = k.inputs) == null ? void 0 : _f.pitch) || "").trim();
       out.positioning = Object.assign({ statement: "", uvp: "", are: [], areNot: [] }, out.positioning || {});
-      if (!((_c = out.positioning.statement) == null ? void 0 : _c.trim()) && pitch) out.positioning.statement = pitch;
-      if (!((_d = out.tokens.toneKeywords) == null ? void 0 : _d.filter((x) => x == null ? void 0 : x.trim()).length) && ((_e = k.inputs) == null ? void 0 : _e.vibePreset)) {
+      if (!((_g = out.positioning.statement) == null ? void 0 : _g.trim()) && pitch) out.positioning.statement = pitch;
+      if (!((_h = out.tokens.toneKeywords) == null ? void 0 : _h.filter((x) => x == null ? void 0 : x.trim()).length) && ((_i = k.inputs) == null ? void 0 : _i.vibePreset)) {
         out.tokens.toneKeywords = k.inputs.vibePreset.split(/\s*&\s*|,\s*/).map((x) => x.trim().toLowerCase()).filter(Boolean);
       }
     } else if (s.repair === "normalize-colors" || s.repair === "site-colors" || s.repair === "clear-invalid-colors") {
       const colors = __spreadValues({}, out.tokens.colors || {});
       for (const key of COLOR_KEYS) {
         if (colors[key] === void 0 || colors[key] === "" || isValidHexColor(colors[key])) continue;
-        const site = (_g = (_f = k.inputs) == null ? void 0 : _f.siteColors) == null ? void 0 : _g[key];
+        const site = (_k = (_j = k.inputs) == null ? void 0 : _j.siteColors) == null ? void 0 : _k[key];
         const next2 = s.repair === "normalize-colors" ? normalizeHexColor(colors[key]) : s.repair === "site-colors" ? isValidHexColor(site) ? String(site).toLowerCase() : null : void 0;
         if (next2) colors[key] = next2;
         else if (s.repair === "clear-invalid-colors") delete colors[key];
@@ -2086,7 +2408,7 @@ async function applyBrandKitDirectives(input, directives, hooks = {}) {
       const fonts = __spreadValues({}, out.tokens.fonts || {});
       for (const key of FONT_KEYS) {
         if (fonts[key] === void 0 || fonts[key] === "" || isValidFontName(fonts[key])) continue;
-        const site = (_i = (_h = k.inputs) == null ? void 0 : _h.siteFonts) == null ? void 0 : _i[key];
+        const site = (_m = (_l = k.inputs) == null ? void 0 : _l.siteFonts) == null ? void 0 : _m[key];
         const next2 = s.repair === "clean-fonts" ? cleanFontName(fonts[key]) : s.repair === "site-fonts" ? cleanFontName(site) : void 0;
         if (next2) fonts[key] = next2;
         else if (s.repair === "clear-invalid-fonts") delete fonts[key];
@@ -2097,7 +2419,7 @@ async function applyBrandKitDirectives(input, directives, hooks = {}) {
       const gen = __spreadValues({}, out.generation || {});
       const cur = String(gen.logoUrl || "");
       if (s.logo === "concept") {
-        const concept = [...((_j = k.inputs) == null ? void 0 : _j.logoConcepts) || []].reverse().find((c) => /^https:\/\//i.test(c.url) && c.url !== cur);
+        const concept = [...((_n = k.inputs) == null ? void 0 : _n.logoConcepts) || []].reverse().find((c) => /^https:\/\//i.test(c.url) && c.url !== cur);
         if (concept) gen.logoUrl = concept.url;
         else unsupported.push({ directive: d2, reason: "The kit has no other logo concept.", blocker: "missing-asset" });
       } else if (s.logo === "https") {
@@ -2106,33 +2428,70 @@ async function applyBrandKitDirectives(input, directives, hooks = {}) {
       } else if (s.logo === "clear") {
         delete gen.logoUrl;
       }
-      logoChanged = gen.logoUrl !== ((_k = out.generation) == null ? void 0 : _k.logoUrl);
+      logoChanged = gen.logoUrl !== ((_o = out.generation) == null ? void 0 : _o.logoUrl);
       out.generation = gen;
     }
   }
   const next = __spreadProps(__spreadValues({}, input), { kit: __spreadProps(__spreadValues({}, k), { outputJson: out }) });
-  if (logoChanged) next.facts = __spreadValues(__spreadValues({}, input.facts || {}), await probeBrandKitLogo((_l = out.generation) == null ? void 0 : _l.logoUrl, hooks.fetch));
+  if (logoChanged) next.facts = __spreadValues(__spreadValues({}, input.facts || {}), await probeBrandKitLogo((_p = out.generation) == null ? void 0 : _p.logoUrl, hooks.fetch));
   return { input: next, unsupported };
 }
+var BRAND_KIT_PACKAGE_VERSION = "1.4.26";
+function brandKitGenerator(k) {
+  if (!k.outputJson && !k.model) return null;
+  return __spreadValues({
+    fn: "generateStrategy",
+    pkg: "@hskrg/brand-kit",
+    version: BRAND_KIT_PACKAGE_VERSION,
+    template: "brand-strategy"
+  }, k.model ? { model: String(k.model) } : {});
+}
+function brandKitCauseInputs(i) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  const o = i.kit.outputJson || null;
+  const colors = ((_a = o == null ? void 0 : o.tokens) == null ? void 0 : _a.colors) || {};
+  const fonts = ((_b = o == null ? void 0 : o.tokens) == null ? void 0 : _b.fonts) || {};
+  const logo = (_c = i.facts) == null ? void 0 : _c.logo;
+  return {
+    hasOutput: Boolean(o),
+    colorCount: Object.values(colors).filter(Boolean).length,
+    fontCount: Object.values(fonts).filter(Boolean).length,
+    valuesCount: (((_d = o == null ? void 0 : o.vmv) == null ? void 0 : _d.values) || []).length,
+    voiceDos: (((_e = o == null ? void 0 : o.voice) == null ? void 0 : _e.dos) || []).length,
+    voiceDonts: (((_f = o == null ? void 0 : o.voice) == null ? void 0 : _f.donts) || []).length,
+    hasPositioning: Boolean((_h = (_g = o == null ? void 0 : o.positioning) == null ? void 0 : _g.statement) == null ? void 0 : _h.trim()),
+    hasLogoUrl: Boolean((_i = o == null ? void 0 : o.generation) == null ? void 0 : _i.logoUrl),
+    logoStatus: logo ? typeof logo.status === "number" ? logo.status : String(logo.status).slice(0, 20) : null
+  };
+}
+function brandKitCauseContext(k, cause = {}) {
+  return {
+    desk: "Brand kit",
+    brand: cause.brand,
+    workspace: cause.workspace,
+    itemId: k.id,
+    generator: cause.generator !== void 0 ? cause.generator : brandKitGenerator(k),
+    inputs: (i) => brandKitCauseInputs(i)
+  };
+}
 async function preflightBrandKit(k, opts = {}) {
-  var _a, _b, _c;
+  var _a, _b, _c, _d;
   const f = opts.fetch === false ? void 0 : opts.fetch;
   const facts = opts.fetch === false ? {} : await probeBrandKitLogo((_b = (_a = k.outputJson) == null ? void 0 : _a.generation) == null ? void 0 : _b.logoUrl, f);
   const out = await preflightNow({
     itemId: k.id,
-    input: { kit: k, facts },
-    registry: (_c = opts.registry) != null ? _c : brandKitPreflightRegistry(),
+    input: __spreadValues(__spreadValues({ kit: k, facts }, ((_c = opts.otherBrands) == null ? void 0 : _c.length) ? { otherBrands: opts.otherBrands } : {}), opts.otherBrandsError ? { otherBrandsError: opts.otherBrandsError } : {}),
+    registry: (_d = opts.registry) != null ? _d : brandKitPreflightRegistry(),
     target: BRAND_KIT_PREFLIGHT_TARGET,
     apply: (i, d2) => applyBrandKitDirectives(i, d2, { fetch: f }),
     fingerprint: (i) => brandKitPreflightFingerprint(i.kit),
     stage: "approve",
-    now: opts.now
+    now: opts.now,
+    cause: brandKitCauseContext(k, opts.cause),
+    previous: opts.previous !== void 0 ? opts.previous : brandKitPreflightRecord(k)
   });
   const outputJson = out.input.kit.outputJson;
   return { record: out.record, outputJson, changed: brandKitPreflightFingerprint(out.input.kit) !== brandKitPreflightFingerprint(k) };
-}
-function overrideBrandKitPreflight(record, by, reason, k) {
-  return overridePreflight(record, { by, reason, fingerprint: brandKitPreflightFingerprint(k) });
 }
 
 // src/service.ts
@@ -2198,27 +2557,31 @@ async function runBrandKitStep(deps, req) {
   return saved ? { ok: true, kit: saved, warning: result.warning } : { ok: false, error: "Could not save the kit.", status: 500 };
 }
 async function approveBrandKit(store, req) {
-  var _a;
+  var _a, _b;
   const kit2 = await store.getKit(req.workspaceId, req.kitId);
   if (!kit2) return { ok: false, error: "Kit not found.", status: 404 };
   if (!kit2.outputJson && !kit2.outputMd) return { ok: false, error: "Generate a strategy before approving.", status: 409 };
-  const pf = await preflightBrandKit(kit2, { fetch: req.fetch });
+  let others = [];
+  let otherBrandsError = "";
+  if (req.otherBrandKits) others = req.otherBrandKits;
+  else if (!store.otherBrandKits) otherBrandsError = "this desk's kit store does not supply the other brands' approved kits (otherBrandKits)";
+  else {
+    try {
+      others = await store.otherBrandKits(req.workspaceId);
+    } catch (err) {
+      otherBrandsError = `the other brands' kits could not be read (${err instanceof Error ? err.message.slice(0, 120) : "read error"})`;
+    }
+  }
+  const otherBrands = others.filter((o) => o.workspaceId !== kit2.workspaceId).map(otherBrandProfileFromKit);
+  const pf = await preflightBrandKit(kit2, __spreadValues({ fetch: req.fetch, cause: { brand: (_a = req.notify) == null ? void 0 : _a.brand, workspace: String(req.workspaceId) }, otherBrands }, otherBrandsError ? { otherBrandsError } : {}));
   let record = pf.record;
   const outputJson = pf.outputJson && kit2.outputJson ? pf.outputJson : kit2.outputJson;
   if (record.status === "needs_review") {
-    if ((_a = req.override) == null ? void 0 : _a.reason) {
-      try {
-        record = overrideBrandKitPreflight(record, req.createdBy || "owner", req.override.reason, __spreadProps(__spreadValues({}, kit2), { outputJson }));
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : "Override needs a written reason.", status: 400, preflight: record };
-      }
-      await announcePreflight(req.notify, { id: kit2.id, title: kit2.title || kit2.inputs.brandName }, { event: "overridden", record, by: record.override.by, reason: record.override.reason });
-    } else {
-      if (outputJson) await store.updateKit(req.workspaceId, req.kitId, { outputJson: __spreadProps(__spreadValues({}, outputJson), { preflight: record }) });
-      await announcePreflight(req.notify, { id: kit2.id, title: kit2.title || kit2.inputs.brandName }, { event: "failed", record });
-      const problems = record.review.map((r) => `${r.title}: ${r.whyFailed} How to pass: ${r.whatItTakes.criteria}`);
-      return { ok: false, error: `Preflight blocks Approve until these pass. ${problems.join(" ")}`.trim(), status: 422, problems, preflight: record };
-    }
+    const systemFix = kitSystemFixLink(kit2, record, ((_b = req.notify) == null ? void 0 : _b.brand) || String(req.workspaceId), req.systemMade);
+    if (outputJson) await store.updateKit(req.workspaceId, req.kitId, { outputJson: __spreadProps(__spreadValues({}, outputJson), { preflight: record, systemFix }) });
+    await announcePreflight(kitSystemFixNotify(req.notify, record), { id: kit2.id, title: kit2.title || kit2.inputs.brandName }, { event: "failed", record });
+    const problems = record.review.map((r) => `${r.title}: ${r.whyFailed} How to pass: ${r.whatItTakes.criteria}`);
+    return { ok: false, error: `Preflight blocks Approve until these pass. ${problems.join(" ")}`.trim(), status: 422, problems, preflight: record };
   }
   const saved = await store.updateKit(
     req.workspaceId,
@@ -2227,6 +2590,76 @@ async function approveBrandKit(store, req) {
     { snapshotNote: "approved", createdBy: req.createdBy }
   );
   return saved ? { ok: true, kit: saved, preflight: record } : { ok: false, error: "Approve failed.", status: 500 };
+}
+var KIT_GENERATOR_FAULT_CHECKS = ["brand-kit.required-fields", "brand-kit.colors", "brand-kit.fonts", "brand-kit.other-brand-topics"];
+function readKitSystemFixLink(outputJson) {
+  const v = outputJson == null ? void 0 : outputJson.systemFix;
+  if (!v || typeof v !== "object" || !Array.isArray(v.checks)) return null;
+  return __spreadValues({
+    brand: String(v.brand || ""),
+    at: String(v.at || ""),
+    checks: v.checks.filter((c) => c && typeof c.checkId === "string").map((c) => ({ checkId: String(c.checkId), version: Number(c.version) || 0 })),
+    reruns: Array.isArray(v.reruns) ? v.reruns.map(String) : []
+  }, v.systemMade && typeof v.systemMade === "object" && typeof v.systemMade.by === "string" ? { systemMade: __spreadValues({ by: String(v.systemMade.by) }, v.systemMade.product ? { product: String(v.systemMade.product) } : {}) } : {});
+}
+function kitSystemFixLink(kit2, record, brand, systemMade) {
+  const registry = brandKitPreflightRegistry();
+  const checks = [...new Set(record.review.map((r) => r.checkId))];
+  const prev = readKitSystemFixLink(kit2.outputJson);
+  const made = systemMade || (prev == null ? void 0 : prev.systemMade);
+  return __spreadValues({ brand, at: (/* @__PURE__ */ new Date()).toISOString(), checks: checks.map((checkId) => {
+    var _a, _b;
+    return { checkId, version: (_b = (_a = registry.get(checkId)) == null ? void 0 : _a.version) != null ? _b : 0 };
+  }), reruns: (prev == null ? void 0 : prev.reruns) || [] }, made ? { systemMade: made } : {});
+}
+async function rerunSystemFixedKits(store, opts) {
+  var _a, _b, _c, _d;
+  const registry = brandKitPreflightRegistry();
+  const out = { rerun: [], approved: [], regenerated: [], superseded: [] };
+  for (const ref of await opts.list()) {
+    if (out.rerun.length >= ((_a = opts.limit) != null ? _a : 6)) break;
+    const kit2 = await store.getKit(ref.workspaceId, ref.kitId);
+    const link = kit2 && kit2.status !== "approved" ? readKitSystemFixLink(kit2.outputJson) : null;
+    if (!kit2 || !(link == null ? void 0 : link.checks.length)) continue;
+    if (!store.listKits) continue;
+    const kits = await store.listKits(ref.workspaceId);
+    if (kits.some((k) => k.id !== kit2.id && k.status === "approved" && Date.parse(k.createdAt) > Date.parse(kit2.createdAt))) {
+      const rest = __spreadValues({}, kit2.outputJson || {});
+      delete rest.systemFix;
+      await store.updateKit(ref.workspaceId, ref.kitId, { outputJson: rest });
+      out.superseded.push(ref.kitId);
+      continue;
+    }
+    const shipped = [];
+    for (const c of link.checks) {
+      const v = (_b = registry.get(c.checkId)) == null ? void 0 : _b.version;
+      if (v !== void 0 && v > c.version) shipped.push(`${c.checkId}@v${v}`);
+      else for (const id of ((_c = await opts.card(link.brand, c.checkId).catch(() => null)) == null ? void 0 : _c.doneCardIds) || []) shipped.push(`${c.checkId}@card:${id}`);
+    }
+    const fresh = [...new Set(shipped)].filter((k) => !link.reruns.includes(k));
+    if (!fresh.length) continue;
+    if (!store.markKitRerun) continue;
+    if (!await store.markKitRerun(ref.workspaceId, ref.kitId, fresh, __spreadProps(__spreadValues({}, link), { reruns: [...link.reruns, ...fresh] }))) continue;
+    out.rerun.push(ref.kitId);
+    if (link.systemMade && opts.regenerate && link.checks.some((c) => KIT_GENERATOR_FAULT_CHECKS.includes(c.checkId))) {
+      const fresh0 = await store.getKit(ref.workspaceId, ref.kitId);
+      const gen = fresh0 ? await opts.regenerate(fresh0, link.systemMade.product).catch(() => null) : null;
+      if (gen == null ? void 0 : gen.outputJson) {
+        const keep = readKitSystemFixLink(fresh0 == null ? void 0 : fresh0.outputJson);
+        await store.updateKit(ref.workspaceId, ref.kitId, { outputMd: gen.outputMd, outputJson: __spreadValues(__spreadValues({}, gen.outputJson), keep ? { systemFix: keep } : {}), yamlTokens: gen.yamlTokens, model: gen.model }, { snapshotNote: "system-fix-regenerate", createdBy: "system:auto-repair" });
+        out.regenerated.push(ref.kitId);
+      }
+    }
+    const r = await approveBrandKit(store, { workspaceId: ref.workspaceId, kitId: ref.kitId, createdBy: "system:auto-repair", notify: (_d = opts.notify) == null ? void 0 : _d.call(opts, ref.workspaceId) });
+    if (r.ok) out.approved.push(ref.kitId);
+  }
+  return out;
+}
+function kitSystemFixNotify(notify, record) {
+  const sink = notify == null ? void 0 : notify.sink;
+  if (!notify || !sink) return notify;
+  const checkIds = record.review.map((r) => r.checkId);
+  return __spreadProps(__spreadValues({}, notify), { sink: (e) => sink(__spreadValues(__spreadValues({}, e), e.event === "failed" && checkIds.length ? { globalFix: { checkIds, fingerprint: record.fingerprint } } : {})) });
 }
 async function cloneBrandKit(store, req) {
   var _a, _b, _c;
@@ -2492,6 +2925,30 @@ function brandPreflightSeed(product) {
   if (seed.brandNames) out.brandNames = [...seed.brandNames];
   if (seed.bannedPhrases) out.bannedPhrases = [...seed.bannedPhrases];
   return out;
+}
+var BRAND_IMAGE_RULES = {
+  businessrocket: {
+    // Fieldlane is the BR demo trade site (homeservicesportal.com); demo.businessrocket.ai is the BR live demo.
+    demoScreenshots: { names: ["Fieldlane"], domains: ["homeservicesportal.com", "fieldlane.businessrocket.ai", "demo.businessrocket.ai"] }
+  },
+  pavilion: {
+    // demo.onpavilion.com and the Cedar Grove PTO demo tenant (communityboardhq.com).
+    demoScreenshots: { names: ["Cedar Grove"], domains: ["demo.onpavilion.com", "communityboardhq.com"] }
+  },
+  // RCG is Rob's personal brand: Rob himself may appear; other people may not.
+  rcg: { allowedPeople: ["Rob Gregory"] }
+};
+function brandImageRules(product) {
+  var _a;
+  const r = product ? BRAND_IMAGE_RULES[product] : void 0;
+  if (!r) return {};
+  const out = {};
+  if (r.demoScreenshots) out.demoScreenshots = { names: [...r.demoScreenshots.names], domains: [...r.demoScreenshots.domains] };
+  if ((_a = r.allowedPeople) == null ? void 0 : _a.length) out.allowedPeople = [...r.allowedPeople];
+  return out;
+}
+function socialImageRulesFor(product) {
+  return brandImageRules(product);
 }
 var HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 var hexes = (c) => [c == null ? void 0 : c.primary, c == null ? void 0 : c.secondary, c == null ? void 0 : c.accent].map((x) => String(x || "").trim()).filter((x) => HEX.test(x));
@@ -2889,7 +3346,7 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
       own(out.kit);
       return out;
     },
-    approve: async (kitId, overrideReason) => own((await call(`${kitPath(kitId)}/approve`, __spreadValues({ workspaceId: ws }, overrideReason ? { overrideReason } : {}))).kit),
+    approve: async (kitId) => own((await call(`${kitPath(kitId)}/approve`, { workspaceId: ws })).kit),
     exportUrl: (kitId) => `${kitPath(kitId)}/export?${q}`
   }, opts.docx ? { exportDocxUrl: (kitId) => `${kitPath(kitId)}/export?${q}&format=docx` } : {}), {
     generateLogos: async (kitId) => {
@@ -2907,6 +3364,7 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   BRAND_IMAGE_SOURCES,
+  BRAND_KIT_PACKAGE_VERSION,
   BRAND_KIT_PREFLIGHT_CHECKS,
   BRAND_KIT_PREFLIGHT_TARGET,
   BRAND_PALETTES,
@@ -2917,6 +3375,7 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   GENERATION_DESKS,
   GENERATION_GUARD_LINES,
   GENERIC_PHRASES,
+  KIT_GENERATOR_FAULT_CHECKS,
   LOGO_IMAGE_MODELS,
   RESERVED_KIT_WORKSPACES,
   applyBrandKitDirectives,
@@ -2925,9 +3384,14 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   approvedKitVoiceIds,
   assertClientKitWorkspace,
   blogDirectionBlock,
+  brandImageRules,
+  brandKitCauseContext,
+  brandKitCauseInputs,
   brandKitColorsCheck,
   brandKitFontsCheck,
+  brandKitGenerator,
   brandKitLogoCheck,
+  brandKitOtherBrandTopicsCheck,
   brandKitPreflightFingerprint,
   brandKitPreflightRecord,
   brandKitPreflightRegistry,
@@ -2971,9 +3435,12 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   isValidFontName,
   isValidHexColor,
   kitBelongsTo,
+  kitBrandNames,
   kitCtaUrls,
   kitLockedColors,
   kitProblems,
+  kitSystemFixNotify,
+  kitTopicLines,
   kitWithDirection,
   knownBrandIntake,
   legacyCustomerWorkspaceId,
@@ -2986,7 +3453,7 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   normalizePresets,
   normalizeStrategy,
   offerUrlsWithDirection,
-  overrideBrandKitPreflight,
+  otherBrandProfileFromKit,
   paletteById,
   paletteToVibeNotes,
   palettesForVibe,
@@ -2996,13 +3463,16 @@ function workspaceBrandKitApi(workspaceId, opts = {}) {
   probeBrandKitLogo,
   profilePromptLines,
   readGenerationAudit,
+  readKitSystemFixLink,
   renderMarkdown,
+  rerunSystemFixedKits,
   resolveColorToHex,
   runBrandKitStep,
   saveBrandKitFields,
   saveDirectionPresets,
   scoreBrandHex,
   siteTokensSummary,
+  socialImageRulesFor,
   socialLinksFromHtml,
   socialPreflightBrandFromKit,
   socialWriterFields,

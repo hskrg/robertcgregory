@@ -343,8 +343,8 @@ interface BrandKitStaffApi {
         warning?: string;
     }>;
     /** Absent in public mode: visitors cannot approve. */
-    /** PLAT-618 P3: overrideReason is an owner's written reason to pass a kit that failed preflight. */
-    approve?(kitId: string, overrideReason?: string): Promise<BrandKit>;
+    /** Rob 12/7 (no overrides): a kit that fails preflight is fixed, never passed by an owner. */
+    approve?(kitId: string): Promise<BrandKit>;
     /** Server download link for brand-guidelines.md. Without it the file is built in the browser. */
     exportUrl?(kitId: string): string;
     /** Server download link for the Word (.docx) kit (PLAT-555; the class-brands download). */
