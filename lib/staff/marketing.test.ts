@@ -18,7 +18,8 @@ import { SESSION_COOKIE, signSession } from './session'
 import { rcgTableChecks } from '../site/health'
 
 const root = join(import.meta.dirname, '..', '..')
-const env = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: 'rob@example.com', CRON_SECRET: 'c'.repeat(16) }
+// PLAT-1067: SEO production on, so the weekly SEO cron runs (it pauses unless SEO_PRODUCTION_ENABLED is exactly "true").
+const env = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: 'rob@example.com', CRON_SECRET: 'c'.repeat(16), SEO_PRODUCTION_ENABLED: 'true' }
 const req = (who: string | null, init: { method?: string; body?: unknown } = {}) =>
   new NextRequest('https://robertcgregory.com/api/staff/marketing/scorecard', { method: init.method || 'GET', headers: who ? { cookie: `${SESSION_COOKIE}=${signSession(who, Date.now(), env)}` } : {}, ...(init.body ? { body: JSON.stringify(init.body) } : {}) })
 const SITE = 'sc-domain:robertcgregory.com'
