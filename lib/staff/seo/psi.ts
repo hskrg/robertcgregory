@@ -1,7 +1,8 @@
 /**
  * PageSpeed for the RCG SEO desk (PLAT-862). Uses the desk's Google token, or PAGESPEED_API_KEY
  * when set. Never calls Google without one of them. Keeps the last scores when a call fails, and
- * waits until tomorrow (UTC) after a daily quota error. Never throws.
+ * waits until tomorrow (UTC) after a daily quota error. Throws only for the SEO kill switch (PLAT-1067) and the
+ * run's first-error stop (PLAT-1068, a 401/403/429 through the run's guard).
  */
 export type PsiSample = { sampledAt: string; url: string; strategy: string; performanceScore: number | null; lcpMs: number | null; cls: number | null; inpMs: number | null; error?: string }
 export type PsiState = { lastPsi: Record<string, any> | null; quotaBlockedUntil: string | null }
@@ -10,10 +11,14 @@ export const PSI_AUTH_MISSING = 'PageSpeed uses the SEO Google connection (same 
 export const PSI_AUTH_MISSING_BR = 'PageSpeed is not sampled on this desk yet. Search Console comes through Business Rocket, which does not run PageSpeed for me; a sample needs PAGESPEED_API_KEY on this deploy.'
 export const PSI_QUOTA = 'PageSpeed daily quota is used up for the SEO Google project. Samples pause until tomorrow UTC.'
 
+import { assertSeoProductionEnabled } from '@hskrg/seo'
+
 type Env = Record<string, string | undefined>
 const isQuota = (m: string) => /quota|Queries per day|rate.?limit/i.test(m)
 
 export async function samplePageSpeed(input: { url: string; state: PsiState; accessToken: string | null; authMissing?: string; env?: Env; fetchImpl?: typeof fetch; now?: Date }): Promise<PsiState & { skippedCall: boolean }> {
+  // PLAT-1067 backstop: a PageSpeed call is SEO production. The one throw here (before anything is read or sent).
+  assertSeoProductionEnabled('PageSpeed sample', input.env || process.env)
   const now = input.now || new Date()
   const prev = input.state.lastPsi
   const key = (input.env || process.env).PAGESPEED_API_KEY?.trim() || ''
@@ -54,6 +59,8 @@ export async function samplePageSpeed(input: { url: string; state: PsiState; acc
       skippedCall: false,
     }
   } catch (err) {
+    // PLAT-1068: the run's first-error stop is not a failed sample; the caller saves nothing.
+    if (err && typeof err === 'object' && (err as { code?: unknown }).code === 'seo_vendor_stop') throw err
     return { ...failed(err instanceof Error ? err.message : String(err), null), skippedCall: false }
   }
 }

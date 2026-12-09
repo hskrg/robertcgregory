@@ -25,11 +25,60 @@ import type { Query } from '../data/query'
 import { sessionSecret } from '../session'
 import { SEO_BR_NO_TOKEN, brSeoFetch, brSeoStatus } from './br-google'
 import { openSeoToken, sealSeoToken, seoTokenKey } from './crypto'
-import { SEO_DOMAIN, SEO_KEY_PATHS, SEO_ORIGIN } from './site'
+import { SEO_DOMAIN, SEO_KEY_PATHS, SEO_ORIGIN, SEO_WORKSPACE } from './site'
 import { getSeoRow, getSeoSealedToken, saveSeoConnection, saveSeoJson, saveSeoLink } from './store'
+import { createSeoRunGuard, fileSeoStopCard, seoReconnectStep, seoStopCard, seoStopCardDeps, type SeoCardFiler, type SeoRunGuard, type SeoVendorStop } from './production'
 
 type Env = Record<string, string | undefined>
-export type SeoDeps = { env: Env; fetchImpl?: typeof fetch; now?: () => Date }
+/**
+ * guard (PLAT-1068): the run's first-error stop. withSeoRunGuard puts it in, and its fetch in fetchImpl, so
+ * every outside call of the run (Google, PageSpeed, Business Rocket) goes through it.
+ */
+export type SeoDeps = { env: Env; fetchImpl?: typeof fetch; now?: () => Date; guard?: SeoRunGuard; fileCard?: SeoCardFiler }
+
+/** One run's deps: a fresh guard, and a fetch that goes through it. */
+export function withSeoRunGuard(deps: SeoDeps): SeoDeps & { guard: SeoRunGuard } {
+  const guard = createSeoRunGuard(deps.env)
+  return { ...deps, guard, fetchImpl: guard.fetch(deps.fetchImpl || fetch) }
+}
+
+/** Thrown before any Google call while Google must be connected again (desk.googleReconnect is set). */
+export class SeoNeedsReconnectError extends Error {
+  readonly code = 'seo_needs_reconnect'
+  constructor(step: string) {
+    super(`Google is not called until it is connected again. ${step}`)
+    this.name = 'SeoNeedsReconnectError'
+  }
+}
+
+export function isSeoNeedsReconnectError(err: unknown): err is SeoNeedsReconnectError {
+  return Boolean(err && typeof err === 'object' && (err as { code?: unknown }).code === 'seo_needs_reconnect')
+}
+
+/**
+ * After a run: when it stopped on a vendor 401/403/429, file ONE card. A Google 401 or invalid_grant also
+ * sets desk.googleReconnect; its NEEDS_HUMAN card is filed only when the flag is first set (one per
+ * workspace), so later runs, which make no Google call, file nothing. Returns the stop, or null.
+ */
+export async function finishSeoRun(q: Query, deps: SeoDeps): Promise<SeoVendorStop | null> {
+  const stop = deps.guard?.stop || null
+  if (!stop) return null
+  const file = deps.fileCard || seoStopCardDeps.file
+  if (stop.needsReconnect) {
+    const desk = (await getSeoRow(q)).desk
+    if (desk.googleReconnect) return stop
+    const at = (deps.now?.() || new Date()).toISOString()
+    await saveSeoJson(q, 'desk', { ...desk, googleReconnect: { at, status: stop.status, viaBusinessRocket: stop.viaBusinessRocket, step: seoReconnectStep(stop.viaBusinessRocket) } })
+  }
+  await fileSeoStopCard(seoStopCard(stop, SEO_WORKSPACE), file)
+  return stop
+}
+
+/** A successful connect or re-check clears the reconnect flag. */
+async function clearSeoReconnect(q: Query): Promise<void> {
+  const desk = (await getSeoRow(q)).desk
+  if (desk.googleReconnect) await saveSeoJson(q, 'desk', { ...desk, googleReconnect: null })
+}
 
 export const SEO_GOOGLE_SCOPES: readonly string[] = [
   'https://www.googleapis.com/auth/webmasters.readonly',
@@ -112,8 +161,11 @@ async function tokenCall(params: Record<string, string>, deps: SeoDeps): Promise
 
 /** A short-lived access token from the sealed refresh token. */
 export async function seoAccessToken(q: Query, deps: SeoDeps): Promise<string> {
+  // PLAT-1068: a dead sign-in stops every later Google call for this workspace until Google is connected again.
+  const row = await getSeoRow(q)
+  if (row.desk.googleReconnect) throw new SeoNeedsReconnectError(row.desk.googleReconnect.step)
   // Through Business Rocket, it holds the Google token. This placeholder only fills the shared code's argument; brSeoFetch drops it.
-  if ((await getSeoRow(q)).via === 'business-rocket') return SEO_BR_NO_TOKEN
+  if (row.via === 'business-rocket') return SEO_BR_NO_TOKEN
   return seoDirectAccessToken(q, deps)
 }
 
@@ -148,6 +200,7 @@ export async function refreshSeoDirect(q: Query, input: { email: string }, deps:
   const email = (await fetchGoogleEmail(accessToken, fetchOpt).catch(() => null)) || (await getSeoRow(q)).email
   await setSeoSource(q, null)
   await saveSeoLink(q, { email, siteUrl, sites, ga4PropertyId, connectedBy: input.email })
+  await clearSeoReconnect(q)
   if (siteUrl) await pullSeoSnapshot(q, deps, accessToken).catch(() => {})
   return { siteUrl, sites }
 }
@@ -168,6 +221,7 @@ export async function connectSeoThroughBr(q: Query, input: { email: string }, de
   // The link only: the sealed token of my own sign-in (if any) stays where it is.
   await saveSeoLink(q, { email: status.account, siteUrl, sites, ga4PropertyId, connectedBy: input.email })
   await setSeoSource(q, 'business-rocket')
+  await clearSeoReconnect(q)
   if (siteUrl) await pullSeoSnapshot(q, deps, SEO_BR_NO_TOKEN).catch(() => {})
   return { siteUrl, sites, ga4Error }
 }
@@ -198,6 +252,7 @@ export async function completeSeoConnect(q: Query, input: { code: string; origin
     connectedBy: input.email,
   })
   await setSeoSource(q, null)
+  await clearSeoReconnect(q)
   if (siteUrl) await pullSeoSnapshot(q, deps, tokens.accessToken).catch(() => {})
   return { siteUrl, sites, ga4Error }
 }
@@ -216,6 +271,8 @@ export async function pullSeoSnapshot(q: Query, deps: SeoDeps, token?: string): 
   const sample = await fetchGscIndexSample({ accessToken, siteUrl: row.siteUrl, urls, days: SNAPSHOT_DAYS, pageLimit: 100, ...fetchOpt }).catch(() => null)
   const sitemaps = await listGscSitemaps(accessToken, row.siteUrl, fetchOpt).catch(() => null)
   const queryPages = await fetchGscQueryPages({ accessToken, siteUrl: row.siteUrl, days: SNAPSHOT_DAYS, now, ...fetchOpt }).then((r) => filterGscQueryRows(r, exclusions)).catch(() => null)
+  // PLAT-1068: a stop on any of the extra calls stops the pull too: nothing half-pulled is saved.
+  deps.guard?.assertRunning()
   // Keep one older set of positions so Rankings can show movement.
   const old = row.snapshot
   const weekOld = old?.importedAt && now.getTime() - Date.parse(old.importedAt) >= 6 * 86400_000
@@ -245,6 +302,7 @@ export async function runSeoHealth(q: Query, deps: SeoDeps): Promise<{ alerts: n
     now: deps.now?.(),
     ...fetchOpt,
   })
+  deps.guard?.assertRunning()
   await saveSeoJson(q, 'health', state)
   return { alerts: state.alerts.length }
 }

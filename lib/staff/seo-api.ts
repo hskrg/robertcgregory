@@ -11,7 +11,13 @@
  * missing and empty desk shapes; every POST that needs the table answers 503 with the same list.
  * ?view=geo needs no table (read-only GETs of the public site).
  * Nothing here writes to the site. The only hosts called are robertcgregory.com and Business Rocket
- * and Google. PLAT-871: Search Console and Analytics come from the source I choose on the desk, my
+ * and Google.
+ * PLAT-1067: while SEO_PRODUCTION_ENABLED is not exactly "true", the actions that pull from Google or
+ * PageSpeed (SEO_PRODUCTION_ACTIONS) answer 423 with the banner before anything is read, written or sent.
+ * Connect, settings, notes, the free crawl of my own site and the tickets stay available.
+ * PLAT-1068: each POST is one run behind one guard: the first 401/403/429 stops it and files one card; a
+ * Google 401 or invalid_grant sets the reconnect flag (answered 409 with the step until I connect again).
+ * PLAT-871: Search Console and Analytics come from the source I choose on the desk, my
  * own Google sign-in or Business Rocket's Google connection (then the host called is Business Rocket).
  */
 import { NextResponse, type NextRequest } from 'next/server'
@@ -22,8 +28,16 @@ import {
   viewAiVisibility, viewAudit, viewGa4, viewGeo, viewRankings, viewWorkspace,
 } from './seo/desk'
 import { brSeoStatus, seoBrMissing } from './seo/br-google'
-import { SEO_DESK_PATH, completeSeoConnect, connectSeoThroughBr, pullSeoSnapshot, refreshSeoDirect, readSeoState, runSeoHealth, seoConnectMissing, seoConnectUrl, type SeoDeps } from './seo/google'
+import {
+  SEO_DESK_PATH, completeSeoConnect, connectSeoThroughBr, finishSeoRun, isSeoNeedsReconnectError, pullSeoSnapshot, refreshSeoDirect, readSeoState, runSeoHealth,
+  seoConnectMissing, seoConnectUrl, withSeoRunGuard, type SeoDeps,
+} from './seo/google'
+import { isSeoVendorStopError, seoPausedResponse, seoProductionOff } from './seo/production'
 import { clearSeoConnection, emptySeoRow, getSeoRow, saveSeoJson, seoReadiness, setSeoProperty, type SeoRow } from './seo/store'
+import { seoProductionStatus } from '@hskrg/seo'
+
+/** PLAT-1067: the actions that pull from Google or PageSpeed. 423 with the banner while SEO production is off. */
+export const SEO_PRODUCTION_ACTIONS: readonly string[] = ['pull', 'checkHealth', 'setProperty', 'samplePsi', 'pull_gsc', 'pull_ga4', 'check_health']
 
 type Env = Record<string, string | undefined>
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -122,7 +136,7 @@ export async function seoGet(req: NextRequest, env: Env, q: Query | null, extra:
     if (view === 'source') return json({ ...ready, ...(await seoSourceView(row, deps)) })
     if (view === 'audit') return json({ ...ready, ...viewAudit(row) })
     if (view) return json({ error: 'Unknown view.' }, 400)
-    return json({ ...ready, connectMissing: seoConnectMissing(env), ...seoState(row, env) })
+    return json({ ...ready, connectMissing: seoConnectMissing(env), ...seoState(row, env), production: seoProductionStatus(env), googleReconnect: row.desk.googleReconnect })
   } catch (err) {
     return json({ error: message(err) }, 502)
   }
@@ -131,14 +145,28 @@ export async function seoGet(req: NextRequest, env: Env, q: Query | null, extra:
 export async function seoPost(req: NextRequest, env: Env, q: Query | null, extra: Partial<SeoDeps> = {}): Promise<NextResponse> {
   const g = staffApiGate(req, env)
   if ('response' in g) return g.response
-  const deps: SeoDeps = { env, ...extra }
   const body = ((await req.json().catch(() => null)) || {}) as Record<string, any>
   const action = typeof body.action === 'string' ? body.action : ''
   const payload: Record<string, any> = body.payload && typeof body.payload === 'object' ? body.payload : body
   if (!action) return json({ error: 'Pick an action.' }, 400)
+  // PLAT-1067: the kill switch, before any read, write or call.
+  if (SEO_PRODUCTION_ACTIONS.includes(action)) {
+    const off = seoProductionOff(`rcg seo ${action}`, env)
+    if (off) return off
+  }
   const state = await seoReadiness(q)
   if (!state.ready || !q) return json({ ready: false, missing: state.missing, error: `The SEO desk is not set up yet. ${state.missing.join(' ')}` }, 503)
-  const overview = async () => json({ ready: true, missing: [], connectMissing: seoConnectMissing(env), ...seoState(await getSeoRow(q), env) })
+  // PLAT-1068: this action is one run behind one guard.
+  const deps = withSeoRunGuard({ env, ...extra })
+  const res = await seoPostAction(req, env, q, deps, g.email, action, body, payload)
+  const stop = await finishSeoRun(q, deps).catch(() => deps.guard.stop)
+  if (stop && res.status < 400) return json({ error: `${stop.vendor} answered ${stop.status}; this action stopped there and nothing else was sent.`, stopped: { vendor: stop.vendor, status: stop.status, needsReconnect: stop.needsReconnect } }, 502)
+  return res
+}
+
+async function seoPostAction(req: NextRequest, env: Env, q: Query, deps: SeoDeps, email: string, action: string, body: Record<string, any>, payload: Record<string, any>): Promise<NextResponse> {
+  const g = { email }
+  const overview = async () => json({ ready: true, missing: [], connectMissing: seoConnectMissing(env), ...seoState(await getSeoRow(q), env), production: seoProductionStatus(env) })
   try {
     switch (action) {
       case 'connect': {
@@ -187,7 +215,7 @@ export async function seoPost(req: NextRequest, env: Env, q: Query | null, extra
       case 'disconnect': {
         // Both sources go: the link, the saved sign-in and the choice of Business Rocket.
         const desk = (await getSeoRow(q)).desk
-        if (desk.googleSource) await saveSeoJson(q, 'desk', { ...desk, googleSource: null })
+        if (desk.googleSource || desk.googleReconnect) await saveSeoJson(q, 'desk', { ...desk, googleSource: null, googleReconnect: null })
         await clearSeoConnection(q)
         return overview()
       }
@@ -215,11 +243,19 @@ export async function seoPost(req: NextRequest, env: Env, q: Query | null, extra
       }
     }
   } catch (err) {
+    const paused = seoPausedResponse(err)
+    if (paused) return paused
+    if (isSeoNeedsReconnectError(err)) return json({ error: err.message, needsReconnect: true }, 409)
+    if (isSeoVendorStopError(err)) return json({ error: err.message, stopped: { vendor: err.stop.vendor, status: err.stop.status, needsReconnect: err.stop.needsReconnect } }, 502)
     return json({ error: message(err) }, 502)
   }
 }
 
-/** Google sends the owner back here after consent. Always ends on the SEO desk with a plain result. */
+/**
+ * Google sends the owner back here after consent. Always ends on the SEO desk with a plain result.
+ * This is the reconnect itself, so it runs without the first-error guard (an authorization-code error here
+ * is not a dead saved sign-in); its one pull is still behind the kill switch in @hskrg/seo and never fails the connect.
+ */
 export async function seoGoogleCallback(req: NextRequest, env: Env, q: Query | null, extra: Partial<SeoDeps> = {}): Promise<NextResponse> {
   const back = (path: string, params: Record<string, string>) => {
     const u = new URL(path, req.nextUrl.origin)

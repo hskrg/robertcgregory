@@ -12,9 +12,11 @@
  *     operations of that endpoint and refuses any other Google call. Calls to my own site pass through.
  */
 import { createHmac } from 'node:crypto'
+import { isSeoVendorStopError, type SeoRunGuard } from './production'
 
 type Env = Record<string, string | undefined>
-export type BrSeoDeps = { env: Env; fetchImpl?: typeof fetch; now?: () => Date }
+/** guard (PLAT-1068): the run's first-error stop; Google's status forwarded by Business Rocket is reported to it. */
+export type BrSeoDeps = { env: Env; fetchImpl?: typeof fetch; now?: () => Date; guard?: SeoRunGuard }
 
 export const SEO_BR_KEY_ENV = 'BR_RCG_SEO_KEY'
 export const SEO_BR_URL_ENV = 'BR_SEO_PROXY_URL'
@@ -77,6 +79,8 @@ export async function brSeoCall(op: string, params: Record<string, unknown>, dep
       signal: AbortSignal.timeout(45_000),
     })
   } catch (err) {
+    // PLAT-1068: a stop (Business Rocket answered 401/403/429, or the run already stopped) is not a network error.
+    if (isSeoVendorStopError(err)) throw err
     throw new Error(err instanceof Error && err.name === 'TimeoutError' ? 'Business Rocket timed out. I can try again in a minute.' : 'Business Rocket did not answer. I can try again in a minute.')
   }
   const json = ((await res.json().catch(() => null)) || {}) as ProxyAnswer
@@ -137,14 +141,22 @@ export function brSeoFetch(deps: BrSeoDeps): typeof fetch {
     const hit = brSeoOperation(url, method, body)
     const answer = (status: number, json: unknown) => new Response(JSON.stringify(json), { status, headers: { 'content-type': 'application/json' } })
     if (!hit) return answer(403, { error: { message: 'That Google call is not available through Business Rocket. This desk only reads.' } })
+    // PLAT-1068: after the run's first stop nothing else goes to Business Rocket either.
+    deps.guard?.assertRunning()
+    let g: { status: number; body: unknown }
+    let fix: string | null | undefined
     try {
       const j = await brSeoCall(hit.op, hit.params, deps)
-      const g = j.google || { status: 502, body: {} }
-      // When Business Rocket's account is not on my property, say the one step instead of Google's line.
-      if (g.status >= 400 && j.fix) return answer(g.status, { error: { message: j.fix } })
-      return answer(g.status, g.body)
+      g = j.google || { status: 502, body: {} }
+      fix = j.fix
     } catch (err) {
+      if (isSeoVendorStopError(err)) throw err
       return answer(502, { error: { message: err instanceof Error ? err.message : 'Business Rocket did not answer.' } })
     }
+    // PLAT-1068: Google's own 401/403/429, forwarded by Business Rocket, stops the run like a direct one.
+    deps.guard?.observe({ vendor: 'google', status: g.status, url, viaBusinessRocket: true })
+    // When Business Rocket's account is not on my property, say the one step instead of Google's line.
+    if (g.status >= 400 && fix) return answer(g.status, { error: { message: fix } })
+    return answer(g.status, g.body)
   }) as typeof fetch
 }

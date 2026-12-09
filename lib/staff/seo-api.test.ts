@@ -24,7 +24,8 @@ import { SESSION_COOKIE, signSession } from './session'
 
 const root = join(import.meta.dirname, '..', '..')
 const OWNER = 'rob@example.com'
-const baseEnv = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: OWNER }
+// PLAT-1067: SEO production on (the desk's pulls run only when SEO_PRODUCTION_ENABLED is exactly "true").
+const baseEnv = { ACCOUNT_SESSION_SECRET: 'test-secret-0123456789abcdef', RCG_STAFF_OWNERS: OWNER, SEO_PRODUCTION_ENABLED: 'true' }
 const env = { ...baseEnv, RCG_SEO_GOOGLE_CLIENT_ID: 'seo-client', RCG_SEO_GOOGLE_CLIENT_SECRET: 'seo-secret', RCG_SEO_TOKEN_KEY: 'k'.repeat(40) }
 const SECRET_TOKEN = 'refresh-token-PLAINTEXT-123'
 
@@ -314,7 +315,8 @@ test('the Google return seals the token, picks the robertcgregory.com property, 
   for (const c of web.calls.filter((x) => x.method !== 'GET')) assert.match(c.url, /oauth2\.googleapis\.com\/token$|searchAnalytics\/query$|urlInspection\/index:inspect$|:runReport$|:batchRunReports$/, c.url)
 
   assert.equal((await post({ action: 'setProperty', siteUrl: 'https://not-listed.example/' }, q, deps)).status, 400)
-  assert.equal((await post({ action: 'pull' }, q, deps)).status, 200)
+  // PLAT-1068: a Google 403 now stops the run, so this pull uses a web where the extra Google reads answer 200.
+  assert.equal((await post({ action: 'pull' }, q, { fetchImpl: fakeWeb({ ga4: true }).fetchImpl })).status, 200)
 
   const off = await (await post({ action: 'disconnect' }, q, deps)).json()
   assert.equal(off.connected, false)
@@ -376,7 +378,7 @@ test('token sealing: round trip, a changed value or missing key opens nothing; P
   assert.equal(openSeoToken(sealed, {}), null)
   assert.throws(() => sealSeoToken('abc', { RCG_SEO_TOKEN_KEY: 'short' }))
   let called = 0
-  const out = await samplePageSpeed({ url: 'https://robertcgregory.com/', state: { lastPsi: null, quotaBlockedUntil: null }, accessToken: null, env: {}, fetchImpl: (async () => (called++, new Response('{}'))) as typeof fetch })
+  const out = await samplePageSpeed({ url: 'https://robertcgregory.com/', state: { lastPsi: null, quotaBlockedUntil: null }, accessToken: null, env: { SEO_PRODUCTION_ENABLED: 'true' }, fetchImpl: (async () => (called++, new Response('{}'))) as typeof fetch })
   assert.equal(called, 0)
   assert.equal(out.skippedCall, true)
   assert.match(out.lastPsi!.error, /Connect Google on this desk/)
