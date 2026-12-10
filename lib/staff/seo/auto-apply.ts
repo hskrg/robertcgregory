@@ -19,7 +19,7 @@
  *    overrides and body before the write are the undo snapshot.
  * 4. Verify (also while paused: reads, and an undo is allowed). The live page (cache-busted, no redirect follow) must
  *    show the new value at +10 minutes, +1 hour or +6 hours after the write; still not at +6h: auto-undo from the
- *    snapshot (only while the stored value is still exactly what we wrote) and one card.
+ *    snapshot (only while the stored value is still exactly what the lane wrote) and one card.
  */
 import { seoSiteWriteGate } from '@hskrg/seo'
 import { seoLiveHead, seoUrlKey } from '@hskrg/seo/pr-lane'
@@ -72,6 +72,8 @@ import { SEO_BRAND_LABEL, SEO_ORIGIN, SEO_WORKSPACE } from './site'
 import { getSeoRow } from './store'
 
 export const SEO_AUTO_ACTOR = 'system:auto'
+/** The locale for the change-window clock parts (24-hour English; the timezone is New York). */
+const SITE_LOCALE = 'en-GB'
 
 export const SEO_APPLY_LIMITS = {
   perSitePerDay: 5,
@@ -427,7 +429,7 @@ export async function autoApproveChange(q: Query, row: SeoChangeRow, deps: SeoAp
 // ------------------------------------------------------------------------------------------------- apply (direct)
 
 function localParts(now: Date, tz: string) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(now).map((p) => [p.type, p.value]))
+  const parts = Object.fromEntries(new Intl.DateTimeFormat(SITE_LOCALE, { timeZone: tz, hour12: false, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(now).map((p) => [p.type, p.value]))
   return { weekday: String(parts.weekday), h: Number(parts.hour) % 24, y: Number(parts.year), m: Number(parts.month), d: Number(parts.day) }
 }
 export function inChangeWindow(now: Date): boolean {
@@ -534,7 +536,7 @@ export async function verifyAppliedChange(q: Query, row: SeoChangeRow, deps: Seo
     await transition(q, row.id, { from: 'applied', versionHash: row.version_hash }, { verify_attempts: attempts, state: 'applied' }, entry(now, 'verify', `not live yet (${attempts.length}/${sched.length}): ${v.detail}`))
     return out('retry', v.detail)
   }
-  // Auto-undo: only while the post still stores exactly what we wrote.
+  // Auto-undo: only while the post still stores exactly what the lane wrote.
   const post = await postBySlug(q, row.url)
   const snap = (() => {
     try {
