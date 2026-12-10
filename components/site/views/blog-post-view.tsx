@@ -38,7 +38,7 @@ export function BlogPostView({ post }: { post: RcgBlogPost }) {
                 · {post.minutes} min read
               </span>
             </p>
-            <h1 className="hero-title">{post.title}</h1>
+            <h1 className="hero-title">{post.seo?.h1 || post.title}</h1>
             <p className="post-byline">
               By <Link href="/about">Rob Gregory</Link>
             </p>
