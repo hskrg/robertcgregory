@@ -24,7 +24,6 @@ import {
   BlogStorageMissing,
   getRcgBlogPost,
   listRcgBlogPosts,
-  releaseDueRcgBlogPosts,
   removeRcgBlogPost,
   saveRcgBlogPost,
   saveRcgSyndication,
@@ -97,16 +96,11 @@ async function logSave(q: Query, actor: string, post: RcgBlogPost, wasLive: bool
   if (step === 'published') await pingRcgIndexNow([canonicalUrl(post.slug), `${new URL(canonicalUrl(post.slug)).origin}/blog`])
 }
 
-/** Staff opens the desk: release any slot that has passed, so the log shows it went live. */
-async function releaseDue(q: Query) {
-  for (const post of await releaseDueRcgBlogPosts(q, 'system:blog-release')) await logSave(q, 'system:blog-release', post, false)
-}
-
 export async function blogGet(req: NextRequest, env: Env, q: Query | null) {
   const g = guard(req, env, q)
   if ('response' in g) return g.response
   try {
-    await releaseDue(g.q)
+    // PLAT-1102 B5: a due slot is released only by the blog-release cron (release-time re-check), never by a Staff visit.
     const posts = await listRcgBlogPosts(g.q)
     if (req.nextUrl.searchParams.get('view') === 'syndication') {
       return NextResponse.json(

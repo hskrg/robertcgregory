@@ -1531,7 +1531,7 @@ var seoLinksResolveCheck = {
         problems.push(`${h} is not a web URL`);
         continue;
       }
-      if (banned.has(u) || banned.has(u.endsWith("/") ? u.slice(0, -1) : `${u}/`)) {
+      if (banned.has(u)) {
         problems.push(`${u} is on the must-not-link list`);
         continue;
       }

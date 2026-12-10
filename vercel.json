@@ -89,6 +89,14 @@
     {
       "path": "/api/cron/seo-pr-lane",
       "schedule": "9,19,29,39,49,59 * * * *"
+    },
+    {
+      "path": "/api/cron/blog-write",
+      "schedule": "5 13 * * *"
+    },
+    {
+      "path": "/api/cron/blog-release",
+      "schedule": "2,12,22,32,42,52 * * * *"
     }
   ]
 }

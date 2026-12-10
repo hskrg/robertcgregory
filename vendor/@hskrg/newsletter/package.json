@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/newsletter",
-  "version": "1.2.14",
+  "version": "1.2.15",
   "description": "Framework-neutral HSKRG brand newsletter drip CRM: types, merge tags, tracking wrap, CSV, and store contract.",
   "license": "UNLICENSED",
   "type": "module",

@@ -26,10 +26,8 @@ function fakeDb() {
   const rows = new Map<string, Row>()
   const sql: string[] = []
   const events: unknown[][] = []
-  const view = (r: Row): Row => {
-    const due = r.scheduled_at != null && new Date(String(r.scheduled_at)).getTime() <= Date.now()
-    return { ...r, live: r.active === true || due }
-  }
+  // PLAT-1102 B5: live = active (no release on read; the blog-release cron releases a due slot).
+  const view = (r: Row): Row => ({ ...r, live: r.active === true })
   const q: Query = async (text, params = []) => {
     const p = params as unknown[]
     sql.push(text)

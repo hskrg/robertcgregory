@@ -1723,7 +1723,7 @@ function signUnsubscribeToken(email, secret) {
   const sig = (0, import_node_crypto.createHmac)("sha256", key).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
-var CRON_UNSUBSCRIBE_GRACE_UNTIL = "2026-12-17T23:59:59.999Z";
+var CRON_UNSUBSCRIBE_GRACE_UNTIL = "2027-01-31T23:59:59.999Z";
 function cronUnsubscribeGraceOpen(now = /* @__PURE__ */ new Date()) {
   return now.getTime() <= Date.parse(CRON_UNSUBSCRIBE_GRACE_UNTIL);
 }
@@ -4536,7 +4536,7 @@ function newsletterBrandRules(input) {
 }
 
 // src/preflight.ts
-var NEWSLETTER_PACKAGE_VERSION = "1.2.14";
+var NEWSLETTER_PACKAGE_VERSION = "1.2.15";
 function newsletterCopyGenerator() {
   return {
     fn: "generateDripCopy",

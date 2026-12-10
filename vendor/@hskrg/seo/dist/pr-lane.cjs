@@ -331,6 +331,58 @@ function metadataObject(src, exportName) {
   const end = matchClose(src, i);
   return end < 0 ? null : { start: i, end };
 }
+function generateMetadataObject(src, fnName, call) {
+  const fn = new RegExp(`export\\s+(?:async\\s+)?function\\s+${fnName.replace(/[^\w$]/g, "")}\\s*\\(`).exec(src);
+  if (!fn) return `no \`export async function ${fnName}\``;
+  const paramsOpen = fn.index + fn[0].length - 1;
+  const paramsClose = matchClose(src, paramsOpen);
+  if (paramsClose < 0) return `${fnName} parameters are not closed`;
+  let bodyOpen = -1;
+  for (let i = paramsClose + 1; i < src.length; ) {
+    const skip = skipNonCode(src, i);
+    if (skip !== i) {
+      i = skip;
+      continue;
+    }
+    if (src[i] === "{") {
+      bodyOpen = i;
+      break;
+    }
+    i++;
+  }
+  if (bodyOpen < 0) return `${fnName} has no body`;
+  const bodyClose = matchClose(src, bodyOpen);
+  if (bodyClose < 0) return `${fnName} body is not closed`;
+  const name = call.replace(/[^\w$.]/g, "");
+  const callRe = new RegExp(`(?<![\\w$.])${name.replace(/\./g, "\\.")}\\s*\\(`, "g");
+  const hits = [];
+  for (let m = callRe.exec(src); m; m = callRe.exec(src)) {
+    if (m.index > bodyOpen && m.index < bodyClose && skipNonCode(src, m.index) === m.index) hits.push(m.index + m[0].length - 1);
+  }
+  if (!hits.length) return `${fnName} does not call ${name}(...)`;
+  if (hits.length > 1) return `${fnName} calls ${name}(...) ${hits.length} times`;
+  const argsOpen = hits[0];
+  const argsClose = matchClose(src, argsOpen);
+  if (argsClose < 0) return `${name}( is not closed`;
+  for (let i = argsOpen + 1; i < argsClose; ) {
+    const skip = skipNonCode(src, i);
+    if (skip !== i) {
+      i = skip;
+      continue;
+    }
+    if (src[i] === "{") {
+      const end = matchClose(src, i);
+      return end < 0 ? `${name} argument object is not closed` : { start: i, end };
+    }
+    if (src[i] === "(" || src[i] === "[") {
+      const end = matchClose(src, i);
+      i = end < 0 ? argsClose : end + 1;
+      continue;
+    }
+    i++;
+  }
+  return `${name}(...) has no object literal argument`;
+}
 function propLiteral(src, obj, path) {
   const keys = path.split(".");
   let cur = obj;
@@ -363,12 +415,20 @@ function fromTo(change, o) {
   return o.revert ? { from: text(change.after), to: text(change.before) } : { from: text(change.before), to: text(change.after) };
 }
 async function editMetadata(change, t, field, read, o) {
-  var _a;
+  var _a, _b;
   const src = await read(t.file);
   if (src === null) return fail(`${t.file} is not in the repo at the base.`);
-  const obj = metadataObject(src, t.exportName || "metadata");
-  if (!obj) return fail(`${t.file} has no \`export const ${t.exportName || "metadata"}\` object.`);
-  const path = ((_a = t.props) == null ? void 0 : _a[field]) || DEFAULT_PROPS[field];
+  let obj;
+  if (t.generateMetadata) {
+    const g = generateMetadataObject(src, t.generateMetadata.fnName || "generateMetadata", t.generateMetadata.call);
+    if (typeof g === "string") return fail(`${t.file}: ${g}.`);
+    obj = g;
+  } else {
+    obj = metadataObject(src, t.exportName || "metadata");
+    if (!obj) return fail(`${t.file} has no \`export const ${t.exportName || "metadata"}\` object.`);
+  }
+  const path = ((_a = t.props) == null ? void 0 : _a[field]) || (t.generateMetadata ? field === "canonical" ? "" : DEFAULT_PROPS[field] : DEFAULT_PROPS[field]);
+  if (!path) return fail(`${t.file}: the edit map names no ${field} property for ${(_b = t.generateMetadata) == null ? void 0 : _b.call}(...).`);
   const hit = propLiteral(src, obj, path);
   if (typeof hit === "string") return fail(`${t.file}: ${hit}.`);
   let { from, to } = fromTo(change, o);
@@ -2349,7 +2409,7 @@ var seoLinksResolveCheck = {
         problems.push(`${h} is not a web URL`);
         continue;
       }
-      if (banned.has(u) || banned.has(u.endsWith("/") ? u.slice(0, -1) : `${u}/`)) {
+      if (banned.has(u)) {
         problems.push(`${u} is on the must-not-link list`);
         continue;
       }

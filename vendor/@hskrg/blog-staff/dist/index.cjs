@@ -27415,10 +27415,17 @@ var ROW_SPECS = [
   {
     row: "table",
     id: "blog.table",
+    version: 2,
     title: "Comparison table",
     howToPass: "The body has one markdown comparison table (header row, separator row, 3 to 5 data rows).",
     manualFix: "Add a table comparing the options, plans or before/after the reader is deciding between.",
-    ladder: contentLadder("table", "the comparison table section")
+    // PLAT-1102 (PLAT-995): the writer ignored "add a table" 3 times. Rung 1 now builds the table in code from
+    // the post's own labelled list, subsections or sections (nothing invented); the writer only if that cannot.
+    ladder: [
+      { label: "Insert one comparison table built from the post's own lists or sections (code, nothing invented)", directives: [{ kind: "text", set: { repair: "insert-table" } }], blocker: "source-material" },
+      rewriteStep("table", "the comparison table section"),
+      regenerateStep
+    ]
   },
   {
     row: "citations",
@@ -27538,9 +27545,10 @@ var ROW_SPECS = [
   }
 ];
 function rowCheck(spec) {
+  var _a3;
   return {
     id: spec.id,
-    version: 1,
+    version: (_a3 = spec.version) != null ? _a3 : 1,
     title: spec.title,
     appliesTo: { kinds: ["blog"] },
     run: (input) => rowResult(input.post, spec.row),
@@ -27619,7 +27627,7 @@ function blogLinkWarnings(input) {
 }
 var blogBrokenLinksCheck = {
   id: "blog.broken-links",
-  version: 2,
+  version: 3,
   title: "No broken links",
   appliesTo: { kinds: ["blog"] },
   run: (input) => {
@@ -27647,9 +27655,13 @@ var blogBrokenLinksCheck = {
   },
   howToPass: "No link in the body answers 404 or 410 (the page is gone). A 5xx, a timeout or an unreachable host does not fail the check; it is shown as a warning to look at.",
   manualFix: "Replace each gone link with a live source, or remove the link and keep the words.",
+  // PLAT-1102 (PLAT-996): the old rung 1 unlinked only the links the PREVIOUS probe saw, after a writer had already
+  // cited a new dead source; the re-probe then failed again, 3 times. Now every rung re-probes after its change,
+  // swaps a gone link for a live source the claim still supports (brand hook, verified by the probe) or drops the
+  // citation and its attribution clause, and the writer's own new links are probed and dropped when gone.
   ladder: [
-    { label: "Unlink the gone (404 or 410) links in code (keep the words)", directives: [{ kind: "link", set: { repair: "unlink-broken" } }], blocker: "source-material" },
-    fixGapsStep("the broken links"),
+    { label: "Swap each gone link for a verified live source, else drop the citation and its attribution (code)", directives: [{ kind: "link", set: { repair: "replace-broken" } }], blocker: "source-material" },
+    { label: "Drop every gone citation and its attribution, re-probed after the change (code)", directives: [{ kind: "link", set: { repair: "unlink-broken" } }], blocker: "source-material" },
     regenerateStep
   ]
 };
@@ -27708,7 +27720,7 @@ var blogDuplicateTopicCheck = {
 };
 var blogTitleReadsCheck = {
   id: "blog.title-reads",
-  version: 1,
+  version: 2,
   title: "Title reads naturally",
   appliesTo: { kinds: ["blog"] },
   run: (input) => {
@@ -27729,9 +27741,12 @@ var blogTitleReadsCheck = {
   },
   howToPass: "The title is a natural English headline: no verb stuck on a lowercase or imperative fragment, no sentence break or period, one capitalization style, and not the same leading verb as the last few titles.",
   manualFix: "Rewrite the Title field as a plain headline that still contains the search phrase and promises a benefit.",
+  // PLAT-1102 (PLAT-993): "High costs associated with fragmented solutions. Reduce Cost" survived tidy (it only
+  // drops a trailing period) and two whole-post rewrites. Rung 1 now keeps one clean clause of the title itself;
+  // rung 2 is a title-only rewrite (brand hook), accepted only when it reads, fits and keeps the search phrase.
   ladder: [
-    { label: "Tidy the title in code (trailing period, doubled spaces)", directives: [{ kind: "text", set: { repair: "tidy-title" } }], blocker: "unknown" },
-    rewriteStep("title", "the title, as a natural English headline"),
+    { label: "Tidy the title in code: trailing period, and a sentence break keeps one clean clause", directives: [{ kind: "text", set: { repair: "tidy-title" } }, { kind: "text", set: { repair: "fix-title-break" } }], blocker: "unknown" },
+    { label: "Rewrite the title only (no other field), as a natural English headline", directives: [{ kind: "text", set: { repair: "title-rewrite" } }], blocker: "source-material" },
     regenerateStep
   ]
 };
