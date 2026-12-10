@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/seo",
-  "version": "1.6.24",
+  "version": "1.6.30",
   "description": "The one HSKRG Search Console connection: Google Search Console calls, property pick, query snapshot, and the Staff Rankings screen for every brand.",
   "license": "UNLICENSED",
   "type": "module",
@@ -22,6 +22,21 @@
       "types": "./dist/checklist.d.ts",
       "import": "./dist/checklist.js",
       "require": "./dist/checklist.cjs"
+    },
+    "./preflight": {
+      "types": "./dist/preflight.d.ts",
+      "import": "./dist/preflight.js",
+      "require": "./dist/preflight.cjs"
+    },
+    "./final-qa": {
+      "types": "./dist/final-qa.d.ts",
+      "import": "./dist/final-qa.js",
+      "require": "./dist/final-qa.cjs"
+    },
+    "./pr-lane": {
+      "types": "./dist/pr-lane.d.ts",
+      "import": "./dist/pr-lane.js",
+      "require": "./dist/pr-lane.cjs"
     }
   },
   "files": [

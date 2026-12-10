@@ -3156,7 +3156,7 @@ function videoShakeMessage(shake) {
   return `Video looks shaky (frame jitter ${shake.score.toFixed(2)} px, limit ${VIDEO_SHAKE_MAX_PX}). Generate the video again.`;
 }
 
-// ../social/dist/chunk-VWYTJOEE.js
+// ../social/dist/chunk-SMVIFKLY.js
 function directivesKey(directives) {
   const one = (d22) => `${d22.kind}{${Object.keys(d22.set).sort().map((k) => `${k}=${JSON.stringify(d22.set[k])}`).join(",")}}`;
   return [...new Set(directives.map(one))].sort().join(";");
@@ -4745,7 +4745,7 @@ function conformTargetFor(input) {
 }
 var CONFORM_PRESET_IDS = CREATIVE_PRESETS.filter((p) => p.verified !== false).map((p) => p.id);
 
-// ../social/dist/chunk-H4H2ET7G.js
+// ../social/dist/chunk-WJXYSOJV.js
 var BUSINESSROCKET = [
   {
     id: "br-marketing-site",
@@ -8147,7 +8147,7 @@ function findBannedPavilionMarketingTerms(text) {
   return hits;
 }
 
-// ../social/dist/chunk-CUFZ3ODB.js
+// ../social/dist/chunk-67UJ4XWG.js
 function socialFixFieldFor(message) {
   const m = message.toLowerCase();
   if (m.includes("youtube title") || m === "youtube needs a title.") return "title";
@@ -10265,7 +10265,7 @@ function socialPreflightFingerprint(post, stage) {
   );
 }
 
-// ../social/dist/chunk-V6BKOI5M.js
+// ../social/dist/chunk-FX3O4BQU.js
 var IMAGE_PROVENANCE_META = [
   "imageSource",
   "imageSourceUrl",
@@ -10652,7 +10652,7 @@ function assetsOnChannel(probe, posts, timeZone) {
   return [...out];
 }
 
-// ../social/dist/chunk-2OKWMZF7.js
+// ../social/dist/chunk-S7ZS4JXI.js
 var catalog = null;
 function socialPreflightCatalog() {
   if (!catalog) catalog = preflightCatalog(socialPreflightRegistry());
@@ -10907,7 +10907,7 @@ function isFcwWorkspace(workspaceId) {
   return key.includes("flooringclearance") || key.includes("flooring-clearance");
 }
 
-// ../social/dist/chunk-PL3QASWY.js
+// ../social/dist/chunk-5BUUE7A2.js
 var STOPWORDS2 = new Set(
   "a an and are as at be best by can do does for from get how i if in is it my of on or our the to vs we what when where which who why with you your without into about".split(
     " "

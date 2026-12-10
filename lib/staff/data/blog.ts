@@ -20,6 +20,24 @@ export type RcgBlogPost = BlogPost & {
   live: boolean
   /** PLAT-618 P2: the stored preflight record (meta.preflight). */
   preflightRecord?: Record<string, unknown>
+  /**
+   * PLAT-1097: the SEO desk's page-field overrides (meta.seo), written only by the seo-apply cron after the shared
+   * preflight and the Gemini final QA passed on the exact version. Each replaces the template value exactly as written.
+   */
+  seo?: RcgPostSeo
+}
+
+export const RCG_POST_SEO_FIELDS = ['title', 'meta_description', 'canonical', 'h1'] as const
+export type RcgPostSeoField = (typeof RCG_POST_SEO_FIELDS)[number]
+export type RcgPostSeo = Partial<Record<RcgPostSeoField, string>>
+
+/** The overrides in meta.seo (only non-empty strings of the four fields). */
+export function postSeoOf(m: Record<string, unknown>): RcgPostSeo | undefined {
+  const raw = m.seo && typeof m.seo === 'object' ? (m.seo as Record<string, unknown>) : null
+  if (!raw) return undefined
+  const out: RcgPostSeo = {}
+  for (const f of RCG_POST_SEO_FIELDS) if (typeof raw[f] === 'string' && (raw[f] as string).trim()) out[f] = (raw[f] as string).trim()
+  return Object.keys(out).length ? out : undefined
 }
 
 export class BlogStorageMissing extends Error {
@@ -97,6 +115,7 @@ export function toPost(r: Row): RcgBlogPost {
     publishedAt: iso(r.published_at),
     live,
     ...(m.preflight && typeof m.preflight === 'object' ? { preflightRecord: m.preflight as Record<string, unknown> } : {}),
+    ...(postSeoOf(m) ? { seo: postSeoOf(m) } : {}),
   }
 }
 

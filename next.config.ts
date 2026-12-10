@@ -27,14 +27,20 @@ const nextConfig: NextConfig = {
    */
   htmlLimitedBots: /.*/,
   outputFileTracingRoot: path.join(__dirname),
-  serverExternalPackages: ["@resvg/resvg-js", "pg", "ffmpeg-static"],
+  serverExternalPackages: ["@resvg/resvg-js", "pg", "ffmpeg-static", "playwright-core", "@sparticuz/chromium"],
   /**
    * Rob 12/6: an uploaded video has no render stamp, so Run preflight / Approve measure the file with
    * ffmpeg (Vercel has no ffprobe). scripts/stage-ffmpeg-bin.mjs copies ffmpeg-static to bin/ffmpeg at build
    * and file tracing ships it with every /api/staff function (same as Pavilion's Generate video).
    */
   /** PLAT-871: the Social Spec page reads this file at request time. */
-  outputFileTracingIncludes: { "/staff/social/spec": ["./content/creative-qa-spec.md"], "/api/staff/**": ["./bin/ffmpeg"] },
+  outputFileTracingIncludes: {
+    "/staff/social/spec": ["./content/creative-qa-spec.md"],
+    "/api/staff/**": ["./bin/ffmpeg"],
+    // PLAT-1097: the SEO QA screenshotter's packed browser (@sparticuz/chromium reads bin/*.br at run time).
+    "/api/cron/seo-apply": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/cron/seo-pr-lane": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   /** Old paths 308 in one hop (lib/site/redirects.ts). Next carries the query string. */
   async redirects() {
     return rcgRedirects();

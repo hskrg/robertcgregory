@@ -11,12 +11,13 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await livePost((await params).slug);
   if (!post) return { title: "Not found", robots: { index: false } };
-  const description = post.seoDescription || post.excerpt;
+  // PLAT-1097: the SEO desk's overrides (meta.seo, written by the seo-apply cron) replace a template value exactly.
+  const description = post.seo?.meta_description || post.seoDescription || post.excerpt;
   const url = canonicalUrl(post.slug);
   return {
-    title: post.title,
+    title: post.seo?.title ? { absolute: post.seo.title } : post.title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: post.seo?.canonical || url },
     openGraph: {
       type: "article",
       url,

@@ -81,6 +81,14 @@
     {
       "path": "/api/cron/seo-weekly",
       "schedule": "0 14 * * 1"
+    },
+    {
+      "path": "/api/cron/seo-apply",
+      "schedule": "4,14,24,34,44,54 * * * *"
+    },
+    {
+      "path": "/api/cron/seo-pr-lane",
+      "schedule": "9,19,29,39,49,59 * * * *"
     }
   ]
 }

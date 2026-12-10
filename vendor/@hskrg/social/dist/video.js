@@ -28,7 +28,7 @@ import {
   expandLongFormVoiceover,
   lengthenShortVoiceover,
   longFormWordTarget
-} from "./chunk-KZAI6Z43.js";
+} from "./chunk-ALGNNWSW.js";
 import {
   ensureVoiceoverEndsWithCta,
   videoCtaOverlayText,
@@ -42,10 +42,10 @@ import {
 } from "./chunk-YKQB2PL4.js";
 import {
   measureVideoFile
-} from "./chunk-K6HCDKKQ.js";
-import "./chunk-72PXCYHP.js";
-import "./chunk-AT4DVPOU.js";
-import "./chunk-N5UNTLPO.js";
+} from "./chunk-MH7KQ2M7.js";
+import "./chunk-RN6R7RKA.js";
+import "./chunk-YQA7HYVL.js";
+import "./chunk-YB2RZV4I.js";
 import "./chunk-5NGHBK7W.js";
 import {
   assertSocialProductionEnabled
@@ -62,7 +62,7 @@ import {
   rewriteVideoUrl,
   unapprovedVideoKeysToDelete,
   videoObjectKey
-} from "./chunk-CUFZ3ODB.js";
+} from "./chunk-67UJ4XWG.js";
 import {
   VIDEO_SHAKE_MAX_PX,
   videoShakeMessage
@@ -166,7 +166,7 @@ import {
   voiceoverScriptOf,
   withEndCardText,
   wordGapPx
-} from "./chunk-H4H2ET7G.js";
+} from "./chunk-WJXYSOJV.js";
 import {
   findBannedPavilionMarketingTerms,
   isPavilionDemoTenantHost
@@ -174,7 +174,7 @@ import {
 import {
   brandDisplayName,
   ffmpegConformArgs
-} from "./chunk-VWYTJOEE.js";
+} from "./chunk-SMVIFKLY.js";
 import "./chunk-OFA4A62T.js";
 import {
   __objRest,

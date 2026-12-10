@@ -164,7 +164,7 @@ import {
   withPublishLog,
   withoutBufferOwnedConnections,
   withoutBufferOwnedRows
-} from "./chunk-6B2AIRSI.js";
+} from "./chunk-BKAZCHYY.js";
 import {
   AURAFLUX_FACEBOOK_CLASSIC_PAGE_ID,
   AURAFLUX_FACEBOOK_PAGE_ID,
@@ -247,14 +247,14 @@ import {
   imageFactsStampProblem,
   measuredOnStoredBytes,
   stampedImageFacts
-} from "./chunk-72PXCYHP.js";
+} from "./chunk-RN6R7RKA.js";
 import {
   SOCIAL_NETWORK_VERSION_KEYS,
   clearSocialNetworkVersions,
   socialNetworkVersionMeta,
   stampSocialNetworkVersion,
   withSocialNetworkVersion
-} from "./chunk-D3G6J5BP.js";
+} from "./chunk-O4BYRAGT.js";
 import {
   SOCIAL_PUBLISH_HISTORY_MAX,
   SOCIAL_PUBLISH_REQUIRED_RESULTS,
@@ -277,7 +277,7 @@ import {
   socialVersionContentBound,
   socialVersionHash,
   withMediaContentHashes
-} from "./chunk-N5UNTLPO.js";
+} from "./chunk-YB2RZV4I.js";
 import {
   CHANNEL_SPEC_SHORT_PACE,
   CHANNEL_SPEC_VOICE_ID,
@@ -405,7 +405,7 @@ import {
   withImageProvenance,
   withPhotoCredit,
   wordUsed
-} from "./chunk-V6BKOI5M.js";
+} from "./chunk-FX3O4BQU.js";
 import {
   coerceNetworksForWorkspace,
   draftNetworksForWorkspace,
@@ -588,7 +588,7 @@ import {
   youtubeTitleCheck,
   youtubeTitleCount,
   youtubeTitleFromCaption
-} from "./chunk-CUFZ3ODB.js";
+} from "./chunk-67UJ4XWG.js";
 import {
   VIDEO_FILE_BOUND_STAMPS,
   VIDEO_SHAKE_MAX_PX,
@@ -750,7 +750,7 @@ import {
   withWriterHook,
   writerHookOf,
   youtubeDescriptionCheck
-} from "./chunk-H4H2ET7G.js";
+} from "./chunk-WJXYSOJV.js";
 import {
   PAVILION_APPROVED_SHMS_CAPTURE_RE,
   PAVILION_DEMO_CAPTURE_RE,
@@ -782,6 +782,7 @@ import {
   FEED_SAFE_ZONE,
   FIT_PNG_KEY,
   GBP_SQUARE_SAFE_ZONE,
+  GEMINI_QA_DEFAULT_MODEL,
   IMAGE_CAPTION_LADDER,
   IMAGE_CHECK_IDS,
   IMAGE_DIRECTIVE,
@@ -790,6 +791,10 @@ import {
   IMAGE_PICKER_HOSTS,
   IMAGE_SIZE_LADDER,
   KNOWN_FILLER_HOOKS,
+  MODEL_QA_DEFAULT_TRIES,
+  MODEL_QA_MAX_OUTPUT_TOKENS,
+  MODEL_QA_NOT_A_FALSE_POSITIVE,
+  MODEL_QA_TIMEOUT_MS,
   OTHER_BRAND_RUN_MIN,
   OUTREACH_CHECK_IDS,
   OUTREACH_PLACEHOLDER_PHRASES,
@@ -824,6 +829,7 @@ import {
   appendPreflightCauseAttempts,
   applyWritingDirectives,
   approveCreativeProblems,
+  askHookCaller,
   assertPreflightCheck,
   brandDisplayName,
   bufferCreativeProblem,
@@ -837,10 +843,12 @@ import {
   checkFeaturesDelivered,
   checkOutputResolution,
   checklistReadinessProblems,
+  coerceModelQaResult,
   conformImageBytes,
   conformImageForChannel,
   conformPlan,
   conformTargetFor,
+  createModelQaCache,
   createPreflightRegistry,
   creativeCheckMessage,
   creativePresetFor,
@@ -866,6 +874,8 @@ import {
   formatPreflightCauseLine,
   galleryPickConfirmed,
   gbp4x3Enabled,
+  geminiGenerateCaller,
+  geminiQaApiKey,
   groupPreflightRows,
   hasOutreachSignOff,
   htmlPictures,
@@ -886,6 +896,12 @@ import {
   measuredVsLimit,
   memoryWritingJobsDb,
   mergePreflightCauses,
+  modelQaCacheKey,
+  modelQaFalsePositiveBody,
+  modelQaFalsePositiveCodes,
+  modelQaJson,
+  modelQaResult,
+  modelQaTries,
   newPreflightJob,
   nextDirectives,
   otherBrandStems,
@@ -893,6 +909,7 @@ import {
   outreachCopyChecks,
   outreachSignerName,
   overridePreflight,
+  parseModelQaBooleans,
   pictureSubject,
   preflightCatalog,
   preflightCausesFromAttempts,
@@ -931,6 +948,7 @@ import {
   repairPlaceholderValues,
   replaceWritingDashes,
   reviewItemLines,
+  runModelQaTries,
   runPreflight,
   runPreflightJob,
   runPreflightWithRetries,
@@ -961,6 +979,7 @@ import {
   voiceDontTerms,
   waitingWritingJobs,
   whyFailedText,
+  withModelQaTimeout,
   withPngText,
   withSocialUtm,
   writingBanFromPatterns,
@@ -985,7 +1004,7 @@ import {
   youtubeTagsDraft,
   youtubeTitle,
   youtubeTitleBlocked
-} from "./chunk-VWYTJOEE.js";
+} from "./chunk-SMVIFKLY.js";
 import {
   __objRest,
   __spreadProps,
@@ -6645,6 +6664,7 @@ export {
   GBP_LOCAL_POST_VIDEO,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE,
+  GEMINI_QA_DEFAULT_MODEL,
   GENERIC_POOL_WORDS,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
@@ -6692,6 +6712,10 @@ export {
   META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
+  MODEL_QA_DEFAULT_TRIES,
+  MODEL_QA_MAX_OUTPUT_TOKENS,
+  MODEL_QA_NOT_A_FALSE_POSITIVE,
+  MODEL_QA_TIMEOUT_MS,
   MONTH_FILL_SPEC_FIELDS,
   NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS,
@@ -6885,6 +6909,7 @@ export {
   applyYoutubeStaffEdit,
   approvalGrant,
   approveCreativeProblems,
+  askHookCaller,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
   assertSocialProductionEnabled,
@@ -7013,6 +7038,7 @@ export {
   clearSocialNetworkVersions,
   codeFixKeepsBodyCheck,
   codeForStatus,
+  coerceModelQaResult,
   coerceNetworksForWorkspace,
   compactDirectionLines,
   composeYoutubeDescription,
@@ -7029,6 +7055,7 @@ export {
   copyStems,
   countScriptWords,
   crawlSiteImages,
+  createModelQaCache,
   createPreflightRegistry,
   createTimedCache,
   createdBeforeSpecCutoff,
@@ -7149,7 +7176,9 @@ export {
   gbpHashtagsLeft,
   gbpProfileVideosDue,
   gbpSendText,
+  geminiGenerateCaller,
   geminiImageVisionProbe,
+  geminiQaApiKey,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
   googleBusinessLocalPostBody,
@@ -7324,6 +7353,12 @@ export {
   minDurationCheck,
   mixCountsLine,
   mixSourceOfPool,
+  modelQaCacheKey,
+  modelQaFalsePositiveBody,
+  modelQaFalsePositiveCodes,
+  modelQaJson,
+  modelQaResult,
+  modelQaTries,
   monthIdeasToAvoid,
   monthPlanRows,
   monthRepeatOnPlatform,
@@ -7371,6 +7406,7 @@ export {
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
   parseImageVisionAnswer,
+  parseModelQaBooleans,
   parseReconnectReminderKey,
   parseSocialConnections,
   parseSocialSourceStamp,
@@ -7574,6 +7610,7 @@ export {
   runBufferReconcile,
   runDueSocialPosts,
   runGbpProfileVideos,
+  runModelQaTries,
   runMonthFill,
   runPreflight,
   runPreflightJob,
@@ -7768,6 +7805,7 @@ export {
   withCaptionTitleLine,
   withImageProvenance,
   withMediaContentHashes,
+  withModelQaTimeout,
   withPhotoCredit,
   withPlatformPostUrl,
   withPngText,

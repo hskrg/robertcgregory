@@ -1,11 +1,11 @@
-import { n as PreflightRecord, o as SocialPreflightPost, u as SocialPreflightBrand, bM as SocialPreflightSibling, t as SocialPreflightFacts, aL as PreflightCauseAttemptInput, g6 as SocialFactProbes, bR as StillFitMark, bS as StoredVideoShake, bN as SocialPreflightStage, aX as PreflightGate } from './checks-DxK6bWrn.js';
-export { g7 as SocialVideoFile, g8 as VoicePaceMeasure, g9 as WHISPER_MODEL, ga as gatherInstagramFraming, gb as gatherSocialPreflightFacts, gc as gatherVideoTiming, gd as instagramFramingProblem, ge as measureMinSceneSec, gf as measureVideoFile, gg as measureVoicePace, gh as minSceneFromCuts, gi as runMediaTool, gj as socialMediaPublishCheck, gk as socialMediaPublishHoldReason, gl as voicePaceFromWords } from './checks-DxK6bWrn.js';
-import { d$ as FinalQaDeps, g as FinalQaResult, e0 as FinalQaBrand, aY as SocialPreflightNotify, am as PreflightSocialPostOptions, F as FinalQaAsset, M as BufferSyncRow, aV as SocialPrePublishHold, D as DeskLogInput, al as PreflightCardSink, b1 as SocialSendGateResult, ao as PublishLogEntry, aS as SocialPastDueRun, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, b9 as VerifiablePost, bc as VerifyLookupCreds, bd as VerifyMedia, ba as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-Xxr21xIy.js';
-export { e1 as FINAL_QA_CHECKS, e2 as FINAL_QA_MAX_OUTPUT_TOKENS, e3 as FINAL_QA_MAX_TRIES, e4 as FINAL_QA_MODEL_TRIES, e5 as FINAL_QA_TIMEOUT_MS, e6 as FinalQaCheck, e7 as FinalQaFailure, ax as SOCIAL_BANNED_BRANDING, bt as appendFixGapsCauses, bC as bannedBrandingHits, e8 as finalQaDetail, e9 as finalQaFixDirectives, ea as finalQaPrompt, eb as makeVideoProxy, ec as openingLine, ed as openingRubricFailures, ee as parseFinalQaAnswer, ef as quoteIsVerbatim, eg as runSocialFinalQa } from './verify-run-Xxr21xIy.js';
-import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-KZk_KNnb.js';
+import { n as PreflightRecord, o as SocialPreflightPost, u as SocialPreflightBrand, bX as SocialPreflightSibling, t as SocialPreflightFacts, aW as PreflightCauseAttemptInput, gv as SocialFactProbes, c0 as StillFitMark, c1 as StoredVideoShake, bY as SocialPreflightStage, b6 as PreflightGate } from './checks-CPIFZCvm.js';
+export { gw as SocialVideoFile, gx as VoicePaceMeasure, gy as WHISPER_MODEL, gz as gatherInstagramFraming, gA as gatherSocialPreflightFacts, gB as gatherVideoTiming, gC as instagramFramingProblem, gD as measureMinSceneSec, gE as measureVideoFile, gF as measureVoicePace, gG as minSceneFromCuts, gH as runMediaTool, gI as socialMediaPublishCheck, gJ as socialMediaPublishHoldReason, gK as voicePaceFromWords } from './checks-CPIFZCvm.js';
+import { d$ as FinalQaDeps, g as FinalQaResult, e0 as FinalQaBrand, aY as SocialPreflightNotify, am as PreflightSocialPostOptions, F as FinalQaAsset, M as BufferSyncRow, aV as SocialPrePublishHold, D as DeskLogInput, al as PreflightCardSink, b1 as SocialSendGateResult, ao as PublishLogEntry, aS as SocialPastDueRun, a3 as DeskLogEvent, a4 as DeskLogFilter, a0 as DeskDiscrepancy, $ as DeskDailyCount, b9 as VerifiablePost, bc as VerifyLookupCreds, bd as VerifyMedia, ba as VerifierStore, P as ConnectionDirectoryRow, R as ConnectionSourceStatus, O as ConnectionDirectory } from './verify-run-BywMQtYL.js';
+export { e1 as FINAL_QA_CHECKS, e2 as FINAL_QA_MAX_OUTPUT_TOKENS, e3 as FINAL_QA_MAX_TRIES, e4 as FINAL_QA_MODEL_TRIES, e5 as FINAL_QA_TIMEOUT_MS, e6 as FinalQaCheck, e7 as FinalQaFailure, ax as SOCIAL_BANNED_BRANDING, bt as appendFixGapsCauses, bC as bannedBrandingHits, e8 as finalQaDetail, e9 as finalQaFixDirectives, ea as finalQaPrompt, eb as makeVideoProxy, ec as openingLine, ed as openingRubricFailures, ee as parseFinalQaAnswer, ef as quoteIsVerbatim, eg as runSocialFinalQa } from './verify-run-BywMQtYL.js';
+import { c as SocialMediaFetch, g as SocialGateSend, b as SocialPublishBlock } from './publish-gate-B_lhCIQc.js';
 import { M as MediaUse, L as LedgerEntry } from './media-pick-BCvPW4Vk.js';
-import { S as SocialGeneratorHooks } from './image-pool-D4HhdFHQ.js';
-import { S as SocialAiConfig } from './cadence-plan-CRB_Hqcx.js';
+import { S as SocialGeneratorHooks } from './image-pool-PCaOQGya.js';
+import { S as SocialAiConfig } from './cadence-plan--Z2oHcNi.js';
 export { SocialFixGapsResult, socialFixGaps, socialPostChecklist } from './checklist.js';
 export { f as ffmpegAvailable } from './ffmpeg-path-DQi02svm.js';
 import './account-usable-CgN3KZiX.js';
@@ -1652,17 +1652,6 @@ declare function socialPreflightAction(store: PreflightStore, input: {
     reason?: string;
     hooks?: SocialGeneratorHooks;
 }): Promise<SocialPreflightActionResult | null>;
-
-/**
- * Rob 12/7 (PLAT-876 S4): a Gemini fail is a preflight FALSE POSITIVE. Gemini only ever sees an item
- * that is 100% green on preflight, so each failing QA code means preflight passed something it should
- * not have (a missing or weak check). Every Gemini fail files one card per failing QA code, deduped:
- * once per post, version and QA code here (ai_meta.qaFalsePositive), and once per brand and QA code on the
- * board (@hskrg/board-notify keeps one open card per brand + QA code and adds one line per post and
- * version). The item itself still goes back through the pipeline (fix-gaps, preflight, Gemini).
- *
- * A qa.model error is not a fail (the look did not happen), so it never files one.
- */
 
 type FinalQaFalsePositive = {
     /** The failing QA code (e.g. qa.correct-brand). */

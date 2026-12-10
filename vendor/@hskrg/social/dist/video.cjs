@@ -5093,7 +5093,7 @@ async function synthesizeVoiceover(input) {
 
 // src/render-version.ts
 var SOCIAL_VIDEO_RENDER_VERSION = 3;
-var SOCIAL_PACKAGE_VERSION = "1.5.121";
+var SOCIAL_PACKAGE_VERSION = "1.5.122";
 
 // src/preflight/source-types.ts
 function platformRenderSourceMeta(videoUrl) {
