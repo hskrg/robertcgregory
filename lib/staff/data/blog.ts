@@ -1,7 +1,8 @@
 /**
  * RCG blog posts (PLAT-551): public.staff_referral_blog_posts, an RCG-only table (db/rcg_blog_posts.sql).
  * Staff writes drafts, approves to a Tuesday slot or publishes now; robertcgregory.com/blog reads the
- * live rows. A post is live when active, or when its scheduled slot has passed (release on read).
+ * live rows. PLAT-1102 B5: a post is live only when active. A scheduled slot that has passed is released
+ * by the blog-release cron after its release-time re-check (lib/staff/blog-auto.ts), never on read.
  * The rcg_staff role has no DELETE: Remove sets removed_at.
  */
 import { randomUUID } from 'node:crypto'
@@ -25,6 +26,10 @@ export type RcgBlogPost = BlogPost & {
    * preflight and the Gemini final QA passed on the exact version. Each replaces the template value exactly as written.
    */
   seo?: RcgPostSeo
+  /** PLAT-1102 B5: the automatic path's record (meta.auto): state, QA result, system-fix link, live verify. */
+  auto?: Record<string, unknown>
+  createdAt?: string | null
+  createdBy?: string
 }
 
 export const RCG_POST_SEO_FIELDS = ['title', 'meta_description', 'canonical', 'h1'] as const
@@ -64,10 +69,10 @@ async function run(q: Query, text: string, params: unknown[] = []): Promise<Row[
 }
 
 const COLUMNS = `id, slug, title, post_date, category, excerpt, minutes, body_markdown, active, scheduled_at,
-  published_at, meta, syndication, updated_at,
-  (active or (scheduled_at is not null and scheduled_at <= now())) as live`
+  published_at, meta, syndication, updated_at, created_at, created_by, active as live`
 
-const LIVE_SQL = `removed_at is null and (active or (scheduled_at is not null and scheduled_at <= now()))`
+// PLAT-1102 B5: no release on read. A due slot stays unpublished until the release cron re-checks it.
+const LIVE_SQL = `removed_at is null and active`
 
 function meta(v: unknown): Record<string, unknown> {
   if (v && typeof v === 'object') return v as Record<string, unknown>
@@ -99,7 +104,6 @@ export function toPost(r: Row): RcgBlogPost {
     excerpt: str(r.excerpt),
     minutes: Number(r.minutes) || 3,
     bodyMarkdown: str(r.body_markdown),
-    // A slot that has passed reads as live even before Staff releases it.
     active: live,
     scheduledAt: live ? null : scheduledAt,
     updatedAt: iso(r.updated_at) || undefined,
@@ -116,6 +120,9 @@ export function toPost(r: Row): RcgBlogPost {
     live,
     ...(m.preflight && typeof m.preflight === 'object' ? { preflightRecord: m.preflight as Record<string, unknown> } : {}),
     ...(postSeoOf(m) ? { seo: postSeoOf(m) } : {}),
+    ...(m.auto && typeof m.auto === 'object' ? { auto: m.auto as Record<string, unknown> } : {}),
+    createdAt: iso(r.created_at),
+    createdBy: str(r.created_by),
   }
 }
 
@@ -143,17 +150,45 @@ export async function getRcgBlogPost(q: Query, id: string): Promise<RcgBlogPost 
   return rows[0] ? toPost(rows[0]) : null
 }
 
-/** Flip due scheduled posts to active (Staff GET). Returns the posts that went live. */
-export async function releaseDueRcgBlogPosts(q: Query, actor: string): Promise<RcgBlogPost[]> {
+/** Scheduled posts whose slot has passed and that are not live yet (the release cron's work list). */
+export async function listDueRcgBlogPosts(q: Query, now = new Date(), limit = 10): Promise<RcgBlogPost[]> {
   const rows = await run(
     q,
-    `update ${BLOG_TABLE} set active = true, scheduled_at = null, published_at = coalesce(published_at, now()),
-       updated_at = now(), updated_by = $1
-     where removed_at is null and active = false and scheduled_at is not null and scheduled_at <= now()
-     returning ${COLUMNS}`,
-    [actor],
+    `select ${COLUMNS} from ${BLOG_TABLE} where removed_at is null and active = false and scheduled_at is not null and scheduled_at <= $1::timestamptz
+     order by scheduled_at limit $2`,
+    [now.toISOString(), limit],
   )
   return rows.map(toPost)
+}
+
+/**
+ * PLAT-1102 B5: release ONE due post, guarded on its id, its slot and its exact copy (title and body): a post edited or
+ * rescheduled since the release-time check is not released. Returns the live post, or null when it moved.
+ */
+export async function releaseRcgBlogPost(q: Query, actor: string, post: Pick<RcgBlogPost, 'id' | 'scheduledAt' | 'title' | 'bodyMarkdown'>): Promise<RcgBlogPost | null> {
+  const rows = await run(
+    q,
+    `update ${BLOG_TABLE} set active = true, scheduled_at = null, published_at = coalesce(published_at, now()), updated_at = now(), updated_by = $2
+     where id = $1 and removed_at is null and active = false and scheduled_at = $3::timestamptz and title = $4 and body_markdown = $5
+     returning ${COLUMNS}`,
+    [post.id, actor, post.scheduledAt, post.title, post.bodyMarkdown],
+  )
+  return rows[0] ? toPost(rows[0]) : null
+}
+
+/** Take a due post off its slot (it failed the release-time check). Guarded on the slot. */
+export async function unscheduleRcgBlogPost(q: Query, actor: string, id: string, scheduledAt: string): Promise<boolean> {
+  const rows = await run(q, `update ${BLOG_TABLE} set scheduled_at = null, updated_at = now(), updated_by = $2 where id = $1 and active = false and scheduled_at = $3::timestamptz returning id`, [id, actor, scheduledAt])
+  return Boolean(rows[0])
+}
+
+/** Merge keys into meta.auto (one statement; the rest of meta is kept). */
+export async function patchRcgBlogAuto(q: Query, id: string, patch: Record<string, unknown>): Promise<void> {
+  await run(
+    q,
+    `update ${BLOG_TABLE} set meta = jsonb_set(coalesce(meta, '{}'::jsonb), '{auto}', coalesce(meta->'auto', '{}'::jsonb) || $2::jsonb) where id = $1 and removed_at is null`,
+    [id, JSON.stringify(patch)],
+  )
 }
 
 export function slugify(raw: string): string {
@@ -221,6 +256,9 @@ export async function saveRcgBlogPost(q: Query, actor: string, input: BlogSaveIn
   }
   const record = input.preflightRecord === undefined ? prior?.preflightRecord : input.preflightRecord
   if (record) m.preflight = record
+  // PLAT-1102 B5: the automatic path's record and the SEO overrides survive a save.
+  if (prior?.auto) m.auto = prior.auto
+  if (prior?.seo) m.seo = prior.seo
   const body = stripLeadingBlogH1(String(input.bodyMarkdown ?? ''))
   // A real edit of a post that is already live gets a modified date.
   if (prior?.live && body.trim() !== prior.bodyMarkdown.trim()) m.dateModified = now.toISOString().slice(0, 10)

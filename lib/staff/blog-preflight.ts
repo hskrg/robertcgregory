@@ -110,7 +110,7 @@ export function rcgPreflightPost(p: Partial<RcgBlogPost> & { id?: string }): Blo
   }
 }
 
-function contextFor(post: { id?: string }, all: RcgBlogPost[]): BlogPreflightContext {
+export function rcgContextFor(post: { id?: string }, all: RcgBlogPost[]): BlogPreflightContext {
   return {
     voice: 'i',
     relatedUrls: all.filter((p) => p.id !== post.id && p.live && p.slug).slice(0, 12).map((p) => `https://robertcgregory.com/blog/${p.slug}`),
@@ -125,7 +125,7 @@ export async function rcgBlogPreflightBlock(post: Partial<RcgBlogPost> & { id?: 
     post: fp,
     stage: 'approve',
     stored: stored?.preflightRecord,
-    context: contextFor(fp, all),
+    context: rcgContextFor(fp, all),
     facts: await rcgFacts(fp.bodyMarkdown),
     registry: rcgBlogRegistry(),
   })
@@ -136,7 +136,7 @@ export async function rcgBlogPreflightBlock(post: Partial<RcgBlogPost> & { id?: 
  * Measured links: the probe's broken links, plus every /go link that is not a saved referral link
  * (it would 404). The shared unlink repair then drops those links and keeps the words.
  */
-async function rcgFacts(markdown: string): Promise<BlogPreflightFacts | undefined> {
+export async function rcgFacts(markdown: string): Promise<BlogPreflightFacts | undefined> {
   const probed = await rcgBlogPreflightDeps.probe(markdown).catch(() => undefined)
   const go = [...markdown.matchAll(/\]\(((?:https?:\/\/(?:www\.)?robertcgregory\.com)?\/go\/[^)\s]*)\)/g)]
     .map((m) => m[1])
@@ -155,7 +155,7 @@ export async function runRcgBlogPreflight(post: RcgBlogPost, all: RcgBlogPost[])
   const out = await preflightBlogPost({
     post: rcgPreflightPost(post),
     stage: 'approve',
-    context: contextFor(post, all),
+    context: rcgContextFor(post, all),
     facts: await rcgFacts(post.bodyMarkdown),
     registry: rcgBlogRegistry(),
   })

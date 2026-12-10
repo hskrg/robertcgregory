@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/seo-staff",
-  "version": "1.6.20",
+  "version": "1.6.22",
   "description": "The one HSKRG SEO Staff desk (full 10-tab SeoDeskShell: Dashboard slot, Rankings, Traffic, Technical, On-page, Competitors, Backlinks, Content, Engine, Settings). React client components; each app supplies SeoDeskApi + SeoWorkspaceApi adapters.",
   "license": "UNLICENSED",
   "type": "module",
@@ -20,7 +20,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsup",
-    "test": "node --import tsx --test src/*.test.ts",
+    "test": "node --import tsx --test src/*.test.ts src/*.test.tsx",
     "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {

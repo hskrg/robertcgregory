@@ -253,7 +253,11 @@ declare function ConnectionsStrip({ links, busy, onConnect, }: {
     onConnect: (link: SeoLinkView) => void;
 }): react_jsx_runtime.JSX.Element;
 
-/** Shared Engine desk: refresh + Approve / Mark applied site-fix tickets. */
+/**
+ * Shared Engine desk: refresh, and the site-fix tickets with their automatic state. PLAT-1076: there is no Approve or
+ * Mark applied here. A ticket is approved only by the checks (the shared preflight and the Gemini final QA on its exact
+ * version) and applied by its lane, which verifies it live; a person can only dismiss one.
+ */
 declare function SeoEngine({ api, 
 /** Brand ops desk only. Never show Grok/Rob fleet routing on tenant desks. */
 showFleetOpsHints, gscLink, }: {
@@ -301,7 +305,7 @@ declare function BuyerQuestionPanel({ state, actions }: {
 /**
  * PLAT-620: the workspace's SEO stage (build or refresh) with its threshold, the refresh queue
  * (non-blog pages only) and the old blog posts set aside for the cleanup card. Read only: refresh
- * drafts appear as Tickets (approve, then Apply or Mark applied).
+ * drafts appear as Tickets (approved by the automatic checks, then applied by the lane).
  */
 declare function RefreshPlanPanel({ plan }: {
     plan: SeoRefreshPlan | null | undefined;
@@ -324,6 +328,7 @@ declare function LinkPassPanel({ pass, tickets, onSetStatus, busy, }: {
     pass: SeoLinkPass | null | undefined;
     /** Engine tickets; rows match by id. */
     tickets?: SeoFixTicketView[];
+    /** PLAT-1076: only 'dismissed' is offered (approval comes from the automatic checks, never from this table). */
     onSetStatus?: (id: string, status: SeoFixTicketStatus) => void;
     busy?: boolean;
 }): react_jsx_runtime.JSX.Element;
@@ -337,6 +342,7 @@ declare function LinkPassPanel({ pass, tickets, onSetStatus, busy, }: {
 declare function ContentCleanupPanel({ cleanup, tickets, onSetStatus, busy, }: {
     cleanup: SeoContentCleanup | null | undefined;
     tickets?: SeoFixTicketView[];
+    /** PLAT-1076: only 'dismissed' is offered (approval comes from the automatic checks, never from this table). */
     onSetStatus?: (id: string, status: SeoFixTicketStatus) => void;
     busy?: boolean;
 }): react_jsx_runtime.JSX.Element;

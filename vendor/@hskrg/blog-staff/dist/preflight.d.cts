@@ -801,6 +801,25 @@ type BlogPreflightHooks = {
     }) => Promise<BlogPostPatch | null>;
     /** Re-measure facts after a retry changed the post (probeBlogLinks). */
     facts?: (post: BlogPreflightPost) => Promise<BlogPreflightFacts>;
+    /**
+     * PLAT-1102: a live source for a gone citation that the claim still supports (e.g. the same document at its
+     * new address, or the brand's own approved source list). Return a URL or null. The fixer links it only after
+     * the probe (facts) shows it answers; otherwise it drops the citation and its attribution.
+     */
+    liveSource?: (req: {
+        url: string;
+        sentence: string;
+        post: BlogPreflightPost;
+    }) => Promise<string | null>;
+    /**
+     * PLAT-1102: a title-only rewrite (one model call). Return the new title or null. Accepted only when it reads
+     * naturally, fits 60 characters and keeps the search phrase the title had; every other field is untouched.
+     */
+    rewriteTitle?: (req: {
+        post: BlogPreflightPost;
+        problems: string[];
+        attempt: number;
+    }) => Promise<string | null>;
 };
 /** The problem lines a repair is given for one retry. Each mode reads differently. */
 declare function blogRepairProblems(mode: BlogRepairMode, failures: readonly PreflightFailure[], opts?: {

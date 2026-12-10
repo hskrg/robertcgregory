@@ -172,8 +172,10 @@ declare function signUnsubscribeToken(email: string, secret: string): string | n
 /**
  * Unsubscribe links signed with CRON_SECRET stay valid through this UTC instant.
  * After it, only NEWSLETTER_UNSUBSCRIBE_SECRET verifies. Signing never uses the cron secret.
+ * PLAT-1101: signing moved to the dedicated secret on 2026-11-17, and CASL needs a sent email's unsubscribe link to
+ * work for at least 60 days (2027-01-16 for the last cron-signed send). 2027-01-31 adds a margin.
  */
-declare const CRON_UNSUBSCRIBE_GRACE_UNTIL = "2026-12-17T23:59:59.999Z";
+declare const CRON_UNSUBSCRIBE_GRACE_UNTIL = "2027-01-31T23:59:59.999Z";
 declare function cronUnsubscribeGraceOpen(now?: Date): boolean;
 /** Verify keys for unsubscribe only. The dedicated secret is always first. */
 declare function unsubscribeVerifySecrets(input: {
@@ -592,7 +594,7 @@ declare function boardAlertSinkInput(input: BoardAlertInput, source?: string): B
 declare function fileBoardAlert(input: BoardAlertInput, fetchImpl?: typeof fetch): Promise<'created' | 'commented' | 'skipped'>;
 
 /** PLAT-876: this package's version, stamped on the generator in the preflight cause log. */
-declare const NEWSLETTER_PACKAGE_VERSION = "1.2.14";
+declare const NEWSLETTER_PACKAGE_VERSION = "1.2.15";
 /**
  * PLAT-876: who writes drip copy: the desk's Fill (generateDripCopy) with its system prompt
  * (DRIP_COPY_SYSTEM_PROMPT; promptHash = the first 16 hex of its preflightHash). A desk whose copy

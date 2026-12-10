@@ -122,14 +122,16 @@ test('PLAT-551 pg: after the migration, draft, publish, schedule, queue and remo
   }
   assert.equal(queue.groups.find((g) => g.target === 'quora')?.rows[0].status, 'published')
 
-  // A second post scheduled in the past (slot passed) shows on the public list without a Staff visit.
+  // PLAT-1102 B5: a second post whose slot has passed is NOT live on read and a Staff visit does not release it:
+  // only the blog-release cron does, after its release-time re-check (lib/staff/blog-auto-real-pg.test.ts).
   const second = await blogPost(req('POST', { ...readyRcgPost({ slug: 'second-post', title: 'Land UGC Creator Work With a Clear Plan' }), active: false }), env, q)
   const id2 = ((await second.json()) as { post: { id: string } }).post.id
   await owner.query(`update staff_referral_blog_posts set scheduled_at = now() - interval '1 minute' where id = $1`, [id2])
-  assert.deepEqual((await listLiveRcgBlogPosts(q)).map((p) => p.slug).sort(), ['ai-data-training-work-plan', 'second-post'])
-  await blogGet(req('GET'), env, q) // Staff visit releases it
-  const released = await owner.query(`select active, scheduled_at from staff_referral_blog_posts where id = $1`, [id2])
-  assert.deepEqual(released.rows[0], { active: true, scheduled_at: null })
+  assert.deepEqual((await listLiveRcgBlogPosts(q)).map((p) => p.slug).sort(), ['ai-data-training-work-plan'])
+  await blogGet(req('GET'), env, q)
+  const notReleased = await owner.query(`select active from staff_referral_blog_posts where id = $1`, [id2])
+  assert.deepEqual(notReleased.rows[0], { active: false })
+  await owner.query(`update staff_referral_blog_posts set active = true, scheduled_at = null where id = $1`, [id2])
 
   // Unpublish then remove: soft, since rcg_staff has no DELETE.
   await blogPatch(req('PATCH', { id: id2, active: false, scheduledAt: null }), env, q)

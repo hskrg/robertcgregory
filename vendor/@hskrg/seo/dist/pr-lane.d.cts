@@ -402,6 +402,17 @@ type SeoPrMetadataTarget = {
     props?: Partial<Record<SeoPrField, string>>;
     /** The rendered title is this template with %s replaced (e.g. '%s | Business Rocket'). Unset: the literal is the title. */
     titleTemplate?: string;
+    /**
+     * PLAT-1098: the metadata is RETURNED from `export async function generateMetadata()` (fnName) as a call
+     * `call({ ... })` (e.g. cfjcPageMetadata({ title, description, path, siteUrl }) or businessLeadMetadata('/x', { cfjc: {
+     * title, description } })). The first object literal among the call's arguments is the object `props` paths read.
+     * The call must appear exactly once in the function body, and the edited property must be a plain string literal.
+     * Set: exportName is ignored.
+     */
+    generateMetadata?: {
+        call: string;
+        fnName?: string;
+    };
 };
 /** A JSON-LD file the page renders as its ld+json script. */
 type SeoPrJsonLdTarget = {
