@@ -56,7 +56,7 @@ import {
   voiceoverScriptOf,
   withStoredPostKeywords,
   withWriterHook
-} from "./chunk-H4H2ET7G.js";
+} from "./chunk-WJXYSOJV.js";
 import {
   findBannedPavilionMarketingTerms
 } from "./chunk-WPTYTXJM.js";
@@ -92,7 +92,7 @@ import {
   validateSocialPost,
   withSocialUtm,
   youtubeTitleBlocked
-} from "./chunk-VWYTJOEE.js";
+} from "./chunk-SMVIFKLY.js";
 import {
   __spreadProps,
   __spreadValues
@@ -1040,7 +1040,7 @@ var FINAL_QA_PROMPT_VERSION = "final-qa/v2";
 
 // src/render-version.ts
 var SOCIAL_VIDEO_RENDER_VERSION = 3;
-var SOCIAL_PACKAGE_VERSION = "1.5.121";
+var SOCIAL_PACKAGE_VERSION = "1.5.122";
 var SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
 var envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
 function currentSocialRenderVersion(env = envOf()) {

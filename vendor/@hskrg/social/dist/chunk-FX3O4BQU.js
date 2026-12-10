@@ -13,7 +13,7 @@ import {
   socialPreflightKind,
   socialPreflightRegistry,
   socialVideoRenderOutdated
-} from "./chunk-CUFZ3ODB.js";
+} from "./chunk-67UJ4XWG.js";
 import {
   VIDEO_SHAKE_MAX_PX
 } from "./chunk-ZNYEEUKC.js";
@@ -35,14 +35,14 @@ import {
   shortScriptGate,
   socialPostIsShort,
   voiceoverScriptOf
-} from "./chunk-H4H2ET7G.js";
+} from "./chunk-WJXYSOJV.js";
 import {
   SOCIAL_CHANNEL_RULES,
   conformTargetFor,
   preflightHash,
   runPreflight,
   strictSizeProblem
-} from "./chunk-VWYTJOEE.js";
+} from "./chunk-SMVIFKLY.js";
 import {
   __objRest,
   __spreadProps,

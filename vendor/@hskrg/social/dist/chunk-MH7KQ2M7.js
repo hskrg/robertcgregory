@@ -1,13 +1,13 @@
 import {
   stampedImageFacts
-} from "./chunk-72PXCYHP.js";
+} from "./chunk-RN6R7RKA.js";
 import {
   estimateTextLineHeightPx,
   imageColorStats,
   isScreenshotImage,
   publicFetchCheck,
   publicPathCheck
-} from "./chunk-CUFZ3ODB.js";
+} from "./chunk-67UJ4XWG.js";
 import {
   videoShakeFor
 } from "./chunk-ZNYEEUKC.js";
@@ -18,7 +18,7 @@ import {
   socialPostPaceBand,
   stampedPaceSplit,
   voiceoverScriptOf
-} from "./chunk-H4H2ET7G.js";
+} from "./chunk-WJXYSOJV.js";
 import {
   OVERLAY_PNG_KEY,
   STILL_CROPPED_MESSAGE,
@@ -29,7 +29,7 @@ import {
   readStillFit,
   socialChannelOf,
   stillFramingProblem
-} from "./chunk-VWYTJOEE.js";
+} from "./chunk-SMVIFKLY.js";
 import {
   __spreadProps,
   __spreadValues

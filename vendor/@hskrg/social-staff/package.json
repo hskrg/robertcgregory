@@ -1,6 +1,6 @@
 {
   "name": "@hskrg/social-staff",
-  "version": "1.9.27",
+  "version": "1.9.28",
   "description": "The one HSKRG Social Staff screen (Queue and Write) for every brand Staff. React client components; each app supplies a SocialStaffApi adapter.",
   "license": "UNLICENSED",
   "type": "module",

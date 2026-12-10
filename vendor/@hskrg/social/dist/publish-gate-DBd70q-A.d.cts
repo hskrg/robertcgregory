@@ -1,4 +1,4 @@
-import { o as SocialPreflightPost, u as SocialPreflightBrand, n as PreflightRecord } from './checks-DxK6bWrn.js';
+import { o as SocialPreflightPost, u as SocialPreflightBrand, n as PreflightRecord } from './checks-CPIFZCvm.cjs';
 
 /** Results that must be passed on the current version before anything is sent (PLAT-924 added the Gemini final QA). */
 declare const SOCIAL_PUBLISH_REQUIRED_RESULTS: readonly string[];

@@ -148,6 +148,7 @@ __export(src_exports, {
   GBP_LOCAL_POST_VIDEO: () => GBP_LOCAL_POST_VIDEO,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS: () => GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE: () => GBP_SQUARE_SAFE_ZONE,
+  GEMINI_QA_DEFAULT_MODEL: () => GEMINI_QA_DEFAULT_MODEL,
   GENERIC_POOL_WORDS: () => GENERIC_POOL_WORDS,
   GOOGLE_BUSINESS_SCOPES: () => GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES: () => GOOGLE_IDENTITY_SCOPES,
@@ -195,6 +196,10 @@ __export(src_exports, {
   META_MESSENGER_WEBHOOK_FIELDS: () => META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES: () => META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES: () => META_PUBLISH_SCOPES,
+  MODEL_QA_DEFAULT_TRIES: () => MODEL_QA_DEFAULT_TRIES,
+  MODEL_QA_MAX_OUTPUT_TOKENS: () => MODEL_QA_MAX_OUTPUT_TOKENS,
+  MODEL_QA_NOT_A_FALSE_POSITIVE: () => MODEL_QA_NOT_A_FALSE_POSITIVE,
+  MODEL_QA_TIMEOUT_MS: () => MODEL_QA_TIMEOUT_MS,
   MONTH_FILL_SPEC_FIELDS: () => MONTH_FILL_SPEC_FIELDS,
   NATURAL_WORDS_PER_SECOND: () => NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS: () => NON_REFRESHABLE_EXPIRING_MS,
@@ -388,6 +393,7 @@ __export(src_exports, {
   applyYoutubeStaffEdit: () => applyYoutubeStaffEdit,
   approvalGrant: () => approvalGrant,
   approveCreativeProblems: () => approveCreativeProblems,
+  askHookCaller: () => askHookCaller,
   assertBufferAccountsFitFree: () => assertBufferAccountsFitFree,
   assertPreflightCheck: () => assertPreflightCheck,
   assertSocialProductionEnabled: () => assertSocialProductionEnabled,
@@ -516,6 +522,7 @@ __export(src_exports, {
   clearSocialNetworkVersions: () => clearSocialNetworkVersions,
   codeFixKeepsBodyCheck: () => codeFixKeepsBodyCheck,
   codeForStatus: () => codeForStatus,
+  coerceModelQaResult: () => coerceModelQaResult,
   coerceNetworksForWorkspace: () => coerceNetworksForWorkspace,
   compactDirectionLines: () => compactDirectionLines,
   composeYoutubeDescription: () => composeYoutubeDescription,
@@ -532,6 +539,7 @@ __export(src_exports, {
   copyStems: () => copyStems,
   countScriptWords: () => countScriptWords,
   crawlSiteImages: () => crawlSiteImages,
+  createModelQaCache: () => createModelQaCache,
   createPreflightRegistry: () => createPreflightRegistry,
   createTimedCache: () => createTimedCache,
   createdBeforeSpecCutoff: () => createdBeforeSpecCutoff,
@@ -652,7 +660,9 @@ __export(src_exports, {
   gbpHashtagsLeft: () => gbpHashtagsLeft,
   gbpProfileVideosDue: () => gbpProfileVideosDue,
   gbpSendText: () => gbpSendText,
+  geminiGenerateCaller: () => geminiGenerateCaller,
   geminiImageVisionProbe: () => geminiImageVisionProbe,
+  geminiQaApiKey: () => geminiQaApiKey,
   geoHashtagPolicyForBrand: () => geoHashtagPolicyForBrand,
   googleBusinessAdapter: () => googleBusinessAdapter,
   googleBusinessLocalPostBody: () => googleBusinessLocalPostBody,
@@ -827,6 +837,12 @@ __export(src_exports, {
   minDurationCheck: () => minDurationCheck,
   mixCountsLine: () => mixCountsLine,
   mixSourceOfPool: () => mixSourceOfPool,
+  modelQaCacheKey: () => modelQaCacheKey,
+  modelQaFalsePositiveBody: () => modelQaFalsePositiveBody,
+  modelQaFalsePositiveCodes: () => modelQaFalsePositiveCodes,
+  modelQaJson: () => modelQaJson,
+  modelQaResult: () => modelQaResult,
+  modelQaTries: () => modelQaTries,
   monthIdeasToAvoid: () => monthIdeasToAvoid,
   monthPlanRows: () => monthPlanRows,
   monthRepeatOnPlatform: () => monthRepeatOnPlatform,
@@ -874,6 +890,7 @@ __export(src_exports, {
   parseConnectionDirectoryRows: () => parseConnectionDirectoryRows,
   parseGoogleOAuthError: () => parseGoogleOAuthError,
   parseImageVisionAnswer: () => parseImageVisionAnswer,
+  parseModelQaBooleans: () => parseModelQaBooleans,
   parseReconnectReminderKey: () => parseReconnectReminderKey,
   parseSocialConnections: () => parseSocialConnections,
   parseSocialSourceStamp: () => parseSocialSourceStamp,
@@ -1077,6 +1094,7 @@ __export(src_exports, {
   runBufferReconcile: () => runBufferReconcile,
   runDueSocialPosts: () => runDueSocialPosts,
   runGbpProfileVideos: () => runGbpProfileVideos,
+  runModelQaTries: () => runModelQaTries,
   runMonthFill: () => runMonthFill,
   runPreflight: () => runPreflight,
   runPreflightJob: () => runPreflightJob,
@@ -1271,6 +1289,7 @@ __export(src_exports, {
   withCaptionTitleLine: () => withCaptionTitleLine,
   withImageProvenance: () => withImageProvenance,
   withMediaContentHashes: () => withMediaContentHashes,
+  withModelQaTimeout: () => withModelQaTimeout,
   withPhotoCredit: () => withPhotoCredit,
   withPlatformPostUrl: () => withPlatformPostUrl,
   withPngText: () => withPngText,
@@ -6350,6 +6369,157 @@ function findOtherBrandLines(text3, others, own = {}) {
     }
   }
   return hits;
+}
+var MODEL_QA_DEFAULT_TRIES = 3;
+var MODEL_QA_TIMEOUT_MS = 45e3;
+var MODEL_QA_MAX_OUTPUT_TOKENS = 4096;
+var GEMINI_QA_DEFAULT_MODEL = "gemini-2.5-flash";
+function modelQaResult(status, failures, model, now) {
+  return { status, failures, model, at: (now ? now() : /* @__PURE__ */ new Date()).toISOString() };
+}
+async function withModelQaTimeout(p, ms3) {
+  let timer;
+  try {
+    return await Promise.race([
+      p,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`timed out after ${ms3} ms`)), ms3);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+var errText = (err) => err instanceof Error ? err.message.slice(0, 200) : "error";
+function geminiQaApiKey(apiKey) {
+  var _a2;
+  return apiKey !== void 0 ? apiKey : String(typeof process !== "undefined" && ((_a2 = process.env) == null ? void 0 : _a2.GEMINI_API_KEY) || "").trim();
+}
+function askHookCaller(ask, input, timeoutMs, errorPrefix = "The final QA could not run") {
+  return async () => {
+    try {
+      return { text: await withModelQaTimeout(ask(input), timeoutMs) };
+    } catch (err) {
+      return { error: `${errorPrefix}: ${errText(err)}`, retry: true };
+    }
+  };
+}
+function geminiGenerateCaller(o) {
+  var _a2;
+  const fetchImpl = o.fetchImpl || fetch;
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: o.parts }],
+    generationConfig: { temperature: 0, maxOutputTokens: (_a2 = o.maxOutputTokens) != null ? _a2 : MODEL_QA_MAX_OUTPUT_TOKENS, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } }
+  });
+  return async () => {
+    var _a3, _b, _c, _d, _e;
+    try {
+      const res = await withModelQaTimeout(
+        fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${o.model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": o.apiKey }, body }),
+        o.timeoutMs
+      );
+      if (!res.ok) return { error: `The model answered HTTP ${(_a3 = res.status) != null ? _a3 : "?"}.`, retry: res.status === 429 || res.status === 408 || ((_b = res.status) != null ? _b : 500) >= 500 };
+      const json = await res.json();
+      return { text: (((_e = (_d = (_c = json.candidates) == null ? void 0 : _c[0]) == null ? void 0 : _d.content) == null ? void 0 : _e.parts) || []).map((p) => p.text || "").join("") };
+    } catch (err) {
+      return { error: `${o.errorPrefix || "The final QA could not run"}: ${errText(err)}`, retry: true };
+    }
+  };
+}
+function modelQaTries(modelTries, maxTries = MODEL_QA_DEFAULT_TRIES) {
+  return Math.max(1, Math.min(maxTries, Math.floor(modelTries != null ? modelTries : maxTries)));
+}
+async function runModelQaTries(askModel, parse, o) {
+  var _a2;
+  let error = "The final QA could not run.";
+  const tries = Math.max(1, Math.floor(o.tries));
+  for (let attempt = 0; attempt < tries; attempt++) {
+    const got = await askModel();
+    if ("error" in got) {
+      error = got.error;
+      if (!got.retry) break;
+      continue;
+    }
+    if (!String((_a2 = got.text) != null ? _a2 : "").trim()) {
+      error = "The model gave an empty answer.";
+      continue;
+    }
+    const value = parse(String(got.text));
+    if (value === null || value === void 0) {
+      error = o.unreadable || "The model answer could not be read (not the required JSON).";
+      continue;
+    }
+    return { ok: true, value };
+  }
+  return { ok: false, reason: `${error} (after ${tries} ${tries === 1 ? "try" : "tries at most"})`.slice(0, 300) };
+}
+function modelQaJson(text3) {
+  const raw = String(text3 != null ? text3 : "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const j = JSON.parse(raw.slice(start, end + 1));
+    return j && typeof j === "object" && !Array.isArray(j) ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+function parseModelQaBooleans(j, keys) {
+  if (!j) return null;
+  const reasons = j.reasons && typeof j.reasons === "object" ? j.reasons : {};
+  const out = [];
+  for (const [key, check] of Object.entries(keys)) {
+    if (typeof j[key] !== "boolean") return null;
+    if (j[key] === false) out.push({ check, reason: String(reasons[key] || "failed").slice(0, 300) });
+  }
+  return out;
+}
+var qaModelError = (reason) => ({ status: "error", failures: [{ check: "qa.model", reason: reason.slice(0, 300) }], model: "", at: (/* @__PURE__ */ new Date()).toISOString() });
+function coerceModelQaResult(r) {
+  if (!r || typeof r !== "object") return qaModelError("The final QA gave no answer.");
+  const x = r;
+  const failures = Array.isArray(x.failures) ? x.failures.filter((f) => f && typeof f.check === "string").map((f) => ({ check: f.check, reason: String(f.reason || "").slice(0, 300) })) : null;
+  if (!failures) return qaModelError("The final QA answer had no failure list.");
+  if (x.status === "passed" && !failures.length) return { status: "passed", failures: [], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "failed" && failures.length) return { status: "failed", failures, model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "error") return { status: "error", failures: failures.length ? failures : [{ check: "qa.model", reason: "The final QA could not run." }], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  return qaModelError(`The final QA answer could not be read (status ${String(x.status).slice(0, 40)}).`);
+}
+function modelQaCacheKey(versionHash, scope, cacheSalt) {
+  return versionHash ? `${versionHash}|${scope}${cacheSalt ? `|${cacheSalt}` : ""}` : "";
+}
+function createModelQaCache(max = 500) {
+  const map = /* @__PURE__ */ new Map();
+  return {
+    get: (key) => key ? map.get(key) : void 0,
+    remember(key, r) {
+      if (key && (r.status === "passed" || r.status === "failed")) {
+        if (map.size >= max) map.delete(map.keys().next().value);
+        map.set(key, r);
+      }
+      return r;
+    },
+    clear: () => map.clear()
+  };
+}
+var MODEL_QA_NOT_A_FALSE_POSITIVE = /* @__PURE__ */ new Set(["qa.model", "qa.opening-quote"]);
+function modelQaFalsePositiveCodes(r, filed, versionHash = "") {
+  if (r.status !== "failed") return [];
+  const seen = filed && typeof filed === "object" ? filed : {};
+  return [...new Set(r.failures.map((f) => f.check).filter((c) => !MODEL_QA_NOT_A_FALSE_POSITIVE.has(c)))].filter((c) => !(versionHash && seen[c] === versionHash));
+}
+function modelQaFalsePositiveBody(input) {
+  const passed = input.preflightPassed.length ? input.preflightPassed.slice(0, 60).join(", ") : "(no required-pass list on the record)";
+  return [
+    `Preflight false positive: Gemini final QA failed **${input.qaCode}** on a ${input.itemNoun} that passed preflight 100% (${input.brandLabel}, ${input.desk}).`,
+    "",
+    `Why it failed: ${input.reason}`.slice(0, 400),
+    `Item: ${input.itemNoun} id ${input.itemId} (${input.title}). Version ${input.versionHash.slice(0, 12)}.`,
+    `Preflight checks that passed this version: ${passed}.`,
+    "",
+    "Review why preflight passed it (a missing or weak check) and fix the check or the generator, not the item. The item goes back through the pipeline on its own."
+  ].join("\n");
 }
 
 // src/image-overlay.ts
@@ -12978,7 +13148,7 @@ var FINAL_QA_PROMPT_VERSION = "final-qa/v2";
 
 // src/render-version.ts
 var SOCIAL_VIDEO_RENDER_VERSION = 3;
-var SOCIAL_PACKAGE_VERSION = "1.5.121";
+var SOCIAL_PACKAGE_VERSION = "1.5.122";
 var SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
 var envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
 function currentSocialRenderVersion(env = envOf()) {
@@ -24943,6 +25113,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   GBP_LOCAL_POST_VIDEO,
   GBP_PROFILE_VIDEO_MAX_ATTEMPTS,
   GBP_SQUARE_SAFE_ZONE,
+  GEMINI_QA_DEFAULT_MODEL,
   GENERIC_POOL_WORDS,
   GOOGLE_BUSINESS_SCOPES,
   GOOGLE_IDENTITY_SCOPES,
@@ -24990,6 +25161,10 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   META_MESSENGER_WEBHOOK_FIELDS,
   META_PAGE_ID_ALIASES,
   META_PUBLISH_SCOPES,
+  MODEL_QA_DEFAULT_TRIES,
+  MODEL_QA_MAX_OUTPUT_TOKENS,
+  MODEL_QA_NOT_A_FALSE_POSITIVE,
+  MODEL_QA_TIMEOUT_MS,
   MONTH_FILL_SPEC_FIELDS,
   NATURAL_WORDS_PER_SECOND,
   NON_REFRESHABLE_EXPIRING_MS,
@@ -25183,6 +25358,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   applyYoutubeStaffEdit,
   approvalGrant,
   approveCreativeProblems,
+  askHookCaller,
   assertBufferAccountsFitFree,
   assertPreflightCheck,
   assertSocialProductionEnabled,
@@ -25311,6 +25487,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   clearSocialNetworkVersions,
   codeFixKeepsBodyCheck,
   codeForStatus,
+  coerceModelQaResult,
   coerceNetworksForWorkspace,
   compactDirectionLines,
   composeYoutubeDescription,
@@ -25327,6 +25504,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   copyStems,
   countScriptWords,
   crawlSiteImages,
+  createModelQaCache,
   createPreflightRegistry,
   createTimedCache,
   createdBeforeSpecCutoff,
@@ -25447,7 +25625,9 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   gbpHashtagsLeft,
   gbpProfileVideosDue,
   gbpSendText,
+  geminiGenerateCaller,
   geminiImageVisionProbe,
+  geminiQaApiKey,
   geoHashtagPolicyForBrand,
   googleBusinessAdapter,
   googleBusinessLocalPostBody,
@@ -25622,6 +25802,12 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   minDurationCheck,
   mixCountsLine,
   mixSourceOfPool,
+  modelQaCacheKey,
+  modelQaFalsePositiveBody,
+  modelQaFalsePositiveCodes,
+  modelQaJson,
+  modelQaResult,
+  modelQaTries,
   monthIdeasToAvoid,
   monthPlanRows,
   monthRepeatOnPlatform,
@@ -25669,6 +25855,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   parseConnectionDirectoryRows,
   parseGoogleOAuthError,
   parseImageVisionAnswer,
+  parseModelQaBooleans,
   parseReconnectReminderKey,
   parseSocialConnections,
   parseSocialSourceStamp,
@@ -25872,6 +26059,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   runBufferReconcile,
   runDueSocialPosts,
   runGbpProfileVideos,
+  runModelQaTries,
   runMonthFill,
   runPreflight,
   runPreflightJob,
@@ -26066,6 +26254,7 @@ function parkAwaitingApprovalStore(store2, opts = {}) {
   withCaptionTitleLine,
   withImageProvenance,
   withMediaContentHashes,
+  withModelQaTimeout,
   withPhotoCredit,
   withPlatformPostUrl,
   withPngText,

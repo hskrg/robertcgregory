@@ -1,17 +1,17 @@
 import {
   assetOriginOf,
   resolveChannelSpec
-} from "./chunk-V6BKOI5M.js";
+} from "./chunk-FX3O4BQU.js";
 import {
   applySocialDirectives,
   socialDirectiveSupport,
   socialPreflightFingerprint,
   socialPreflightKind,
   socialPreflightRegistry
-} from "./chunk-CUFZ3ODB.js";
+} from "./chunk-67UJ4XWG.js";
 import {
   stampedVideoTiming
-} from "./chunk-H4H2ET7G.js";
+} from "./chunk-WJXYSOJV.js";
 import {
   brandDisplayName,
   buildPreflightChecklist,
@@ -20,7 +20,7 @@ import {
   preflightCatalog,
   readPreflightRecord,
   socialChannelOf
-} from "./chunk-VWYTJOEE.js";
+} from "./chunk-SMVIFKLY.js";
 import {
   __spreadProps,
   __spreadValues

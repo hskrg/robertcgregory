@@ -3110,6 +3110,157 @@ function findOtherBrandLines(text, others, own = {}) {
   }
   return hits;
 }
+var MODEL_QA_DEFAULT_TRIES = 3;
+var MODEL_QA_TIMEOUT_MS = 45e3;
+var MODEL_QA_MAX_OUTPUT_TOKENS = 4096;
+var GEMINI_QA_DEFAULT_MODEL = "gemini-2.5-flash";
+function modelQaResult(status, failures, model, now) {
+  return { status, failures, model, at: (now ? now() : /* @__PURE__ */ new Date()).toISOString() };
+}
+async function withModelQaTimeout(p, ms) {
+  let timer;
+  try {
+    return await Promise.race([
+      p,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+var errText = (err) => err instanceof Error ? err.message.slice(0, 200) : "error";
+function geminiQaApiKey(apiKey) {
+  var _a;
+  return apiKey !== void 0 ? apiKey : String(typeof process !== "undefined" && ((_a = process.env) == null ? void 0 : _a.GEMINI_API_KEY) || "").trim();
+}
+function askHookCaller(ask, input, timeoutMs, errorPrefix = "The final QA could not run") {
+  return async () => {
+    try {
+      return { text: await withModelQaTimeout(ask(input), timeoutMs) };
+    } catch (err) {
+      return { error: `${errorPrefix}: ${errText(err)}`, retry: true };
+    }
+  };
+}
+function geminiGenerateCaller(o) {
+  var _a;
+  const fetchImpl = o.fetchImpl || fetch;
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: o.parts }],
+    generationConfig: { temperature: 0, maxOutputTokens: (_a = o.maxOutputTokens) != null ? _a : MODEL_QA_MAX_OUTPUT_TOKENS, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } }
+  });
+  return async () => {
+    var _a2, _b, _c, _d, _e;
+    try {
+      const res = await withModelQaTimeout(
+        fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${o.model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": o.apiKey }, body }),
+        o.timeoutMs
+      );
+      if (!res.ok) return { error: `The model answered HTTP ${(_a2 = res.status) != null ? _a2 : "?"}.`, retry: res.status === 429 || res.status === 408 || ((_b = res.status) != null ? _b : 500) >= 500 };
+      const json = await res.json();
+      return { text: (((_e = (_d = (_c = json.candidates) == null ? void 0 : _c[0]) == null ? void 0 : _d.content) == null ? void 0 : _e.parts) || []).map((p) => p.text || "").join("") };
+    } catch (err) {
+      return { error: `${o.errorPrefix || "The final QA could not run"}: ${errText(err)}`, retry: true };
+    }
+  };
+}
+function modelQaTries(modelTries, maxTries = MODEL_QA_DEFAULT_TRIES) {
+  return Math.max(1, Math.min(maxTries, Math.floor(modelTries != null ? modelTries : maxTries)));
+}
+async function runModelQaTries(askModel, parse, o) {
+  var _a;
+  let error = "The final QA could not run.";
+  const tries = Math.max(1, Math.floor(o.tries));
+  for (let attempt = 0; attempt < tries; attempt++) {
+    const got = await askModel();
+    if ("error" in got) {
+      error = got.error;
+      if (!got.retry) break;
+      continue;
+    }
+    if (!String((_a = got.text) != null ? _a : "").trim()) {
+      error = "The model gave an empty answer.";
+      continue;
+    }
+    const value = parse(String(got.text));
+    if (value === null || value === void 0) {
+      error = o.unreadable || "The model answer could not be read (not the required JSON).";
+      continue;
+    }
+    return { ok: true, value };
+  }
+  return { ok: false, reason: `${error} (after ${tries} ${tries === 1 ? "try" : "tries at most"})`.slice(0, 300) };
+}
+function modelQaJson(text) {
+  const raw = String(text != null ? text : "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const j = JSON.parse(raw.slice(start, end + 1));
+    return j && typeof j === "object" && !Array.isArray(j) ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+function parseModelQaBooleans(j, keys) {
+  if (!j) return null;
+  const reasons = j.reasons && typeof j.reasons === "object" ? j.reasons : {};
+  const out = [];
+  for (const [key, check] of Object.entries(keys)) {
+    if (typeof j[key] !== "boolean") return null;
+    if (j[key] === false) out.push({ check, reason: String(reasons[key] || "failed").slice(0, 300) });
+  }
+  return out;
+}
+var qaModelError = (reason) => ({ status: "error", failures: [{ check: "qa.model", reason: reason.slice(0, 300) }], model: "", at: (/* @__PURE__ */ new Date()).toISOString() });
+function coerceModelQaResult(r) {
+  if (!r || typeof r !== "object") return qaModelError("The final QA gave no answer.");
+  const x = r;
+  const failures = Array.isArray(x.failures) ? x.failures.filter((f) => f && typeof f.check === "string").map((f) => ({ check: f.check, reason: String(f.reason || "").slice(0, 300) })) : null;
+  if (!failures) return qaModelError("The final QA answer had no failure list.");
+  if (x.status === "passed" && !failures.length) return { status: "passed", failures: [], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "failed" && failures.length) return { status: "failed", failures, model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "error") return { status: "error", failures: failures.length ? failures : [{ check: "qa.model", reason: "The final QA could not run." }], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  return qaModelError(`The final QA answer could not be read (status ${String(x.status).slice(0, 40)}).`);
+}
+function modelQaCacheKey(versionHash, scope, cacheSalt) {
+  return versionHash ? `${versionHash}|${scope}${cacheSalt ? `|${cacheSalt}` : ""}` : "";
+}
+function createModelQaCache(max = 500) {
+  const map = /* @__PURE__ */ new Map();
+  return {
+    get: (key) => key ? map.get(key) : void 0,
+    remember(key, r) {
+      if (key && (r.status === "passed" || r.status === "failed")) {
+        if (map.size >= max) map.delete(map.keys().next().value);
+        map.set(key, r);
+      }
+      return r;
+    },
+    clear: () => map.clear()
+  };
+}
+var MODEL_QA_NOT_A_FALSE_POSITIVE = /* @__PURE__ */ new Set(["qa.model", "qa.opening-quote"]);
+function modelQaFalsePositiveCodes(r, filed, versionHash = "") {
+  if (r.status !== "failed") return [];
+  const seen = filed && typeof filed === "object" ? filed : {};
+  return [...new Set(r.failures.map((f) => f.check).filter((c) => !MODEL_QA_NOT_A_FALSE_POSITIVE.has(c)))].filter((c) => !(versionHash && seen[c] === versionHash));
+}
+function modelQaFalsePositiveBody(input) {
+  const passed = input.preflightPassed.length ? input.preflightPassed.slice(0, 60).join(", ") : "(no required-pass list on the record)";
+  return [
+    `Preflight false positive: Gemini final QA failed **${input.qaCode}** on a ${input.itemNoun} that passed preflight 100% (${input.brandLabel}, ${input.desk}).`,
+    "",
+    `Why it failed: ${input.reason}`.slice(0, 400),
+    `Item: ${input.itemNoun} id ${input.itemId} (${input.title}). Version ${input.versionHash.slice(0, 12)}.`,
+    `Preflight checks that passed this version: ${passed}.`,
+    "",
+    "Review why preflight passed it (a missing or weak check) and fix the check or the generator, not the item. The item goes back through the pipeline on its own."
+  ].join("\n");
+}
 
 // src/creative-specs.ts
 var CREATIVE_OUTPUT_SAR = "1:1";
@@ -4782,6 +4933,25 @@ export {
   otherBrandUnits,
   unitCarriesLine,
   findOtherBrandLines,
+  MODEL_QA_DEFAULT_TRIES,
+  MODEL_QA_TIMEOUT_MS,
+  MODEL_QA_MAX_OUTPUT_TOKENS,
+  GEMINI_QA_DEFAULT_MODEL,
+  modelQaResult,
+  withModelQaTimeout,
+  geminiQaApiKey,
+  askHookCaller,
+  geminiGenerateCaller,
+  modelQaTries,
+  runModelQaTries,
+  modelQaJson,
+  parseModelQaBooleans,
+  coerceModelQaResult,
+  modelQaCacheKey,
+  createModelQaCache,
+  MODEL_QA_NOT_A_FALSE_POSITIVE,
+  modelQaFalsePositiveCodes,
+  modelQaFalsePositiveBody,
   CREATIVE_OUTPUT_SAR,
   SHORT_FORM_SAFE_ZONE,
   FEED_SAFE_ZONE,

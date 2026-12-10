@@ -1,7 +1,7 @@
 import { n as SocialAccountState } from './account-usable-CgN3KZiX.js';
-import { b as SocialPublishBlock, c as SocialMediaFetch, g as SocialGateSend, S as SocialPublishPass } from './publish-gate-KZk_KNnb.js';
-import { o as SocialPreflightPost, u as SocialPreflightBrand, bM as SocialPreflightSibling, k as SocialDemoScreenshots, aU as PreflightDirective, bN as SocialPreflightStage, t as SocialPreflightFacts, aY as PreflightGenerator, n as PreflightRecord, aX as PreflightGate, r as SocialPreflightInput, b5 as PreflightKind, aL as PreflightCauseAttemptInput, aN as PreflightCauseInputs } from './checks-DxK6bWrn.js';
-import { S as SocialGeneratorHooks } from './image-pool-D4HhdFHQ.js';
+import { b as SocialPublishBlock, c as SocialMediaFetch, g as SocialGateSend, S as SocialPublishPass } from './publish-gate-B_lhCIQc.js';
+import { o as SocialPreflightPost, u as SocialPreflightBrand, bX as SocialPreflightSibling, k as SocialDemoScreenshots, am as ModelQaFetch, b3 as PreflightDirective, bY as SocialPreflightStage, t as SocialPreflightFacts, b7 as PreflightGenerator, n as PreflightRecord, b6 as PreflightGate, r as SocialPreflightInput, bg as PreflightKind, aW as PreflightCauseAttemptInput, aY as PreflightCauseInputs } from './checks-CPIFZCvm.js';
+import { S as SocialGeneratorHooks } from './image-pool-PCaOQGya.js';
 import { x as SocialChannel, t as SocialProvider, y as SocialFormat, A as SocialPost, z as SocialAdapter, s as SocialErrorCode, w as SocialContext, u as SocialCredentials, J as SocialPublishResult, k as SocialFetch } from './compositor-s6K3Jcsn.js';
 
 type SocialMediaNeed = 'none' | 'image_or_video' | 'video';
@@ -1781,15 +1781,7 @@ declare function finalQaPrompt(asset: FinalQaAsset, brand: FinalQaBrand, kind: '
 declare function openingRubricFailures(raw: unknown, asset: Pick<FinalQaAsset, 'caption' | 'title' | 'transcript'>): FinalQaFailure[] | null;
 /** Strict parse. null when any key is missing or not a boolean (the caller fails the post). */
 declare function parseFinalQaAnswer(text: unknown, asset?: Pick<FinalQaAsset, 'caption' | 'title' | 'transcript'>): FinalQaFailure[] | null;
-type FetchLike = (url: string, init?: Record<string, unknown>) => Promise<{
-    ok: boolean;
-    status?: number;
-    headers: {
-        get(name: string): string | null;
-    };
-    arrayBuffer(): Promise<ArrayBuffer>;
-    json(): Promise<unknown>;
-}>;
+type FetchLike = ModelQaFetch;
 type FinalQaDeps = {
     /**
      * PLAT-876 cohort rerun (stop on the first vendor error): how many model calls at most (default

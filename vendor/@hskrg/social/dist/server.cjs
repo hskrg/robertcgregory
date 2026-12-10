@@ -1087,7 +1087,151 @@ function findOtherBrandLines(text3, others, own = {}) {
   }
   return hits;
 }
-var PREFLIGHT_BLOCKER_LABEL, PREFLIGHT_CAUSE_MAX, PREFLIGHT_CAUSE_ATTEMPTS_MAX, INPUT_KEYS_MAX, stepKey, PREFLIGHT_MAX_RETRIES, K, OVERLAY_PNG_KEY, FIT_PNG_KEY, PNG_SIG, STILL_CROPPED_MESSAGE, STILL_UNVERIFIED_MESSAGE, pass, skip, joinReasons, imageDirective, IMAGE_DIRECTIVE, step, IMAGE_CAPTION_LADDER, IMAGE_FRAMED_LADDER, IMAGE_SIZE_LADDER, IMAGE_GALLERY_LADDER, appliesTo, d, WRITING_DIRECTIVE, PREFLIGHT_GROUPS, GROUP_BY_ID, GROUP_BY_PREFIX, AF_EXPECTED_VERTICAL, AF_PLATFORM_UI_BOTTOM_SHARE, AF_NAME_BAR_BOTTOM_SHARE, AF_NAME_BAR_MAX_SHARE, AF_MAX_UPSCALE_RATIO, AF_UPSCALE_SLACK, AF_AV_SYNC_TOLERANCE_SEC, afResult, OTHER_BRAND_RUN_MIN, STOP;
+function modelQaResult(status, failures, model, now) {
+  return { status, failures, model, at: (now ? now() : /* @__PURE__ */ new Date()).toISOString() };
+}
+async function withModelQaTimeout(p, ms) {
+  let timer;
+  try {
+    return await Promise.race([
+      p,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+function geminiQaApiKey(apiKey) {
+  var _a2;
+  return apiKey !== void 0 ? apiKey : String(typeof process !== "undefined" && ((_a2 = process.env) == null ? void 0 : _a2.GEMINI_API_KEY) || "").trim();
+}
+function askHookCaller(ask, input, timeoutMs, errorPrefix = "The final QA could not run") {
+  return async () => {
+    try {
+      return { text: await withModelQaTimeout(ask(input), timeoutMs) };
+    } catch (err) {
+      return { error: `${errorPrefix}: ${errText(err)}`, retry: true };
+    }
+  };
+}
+function geminiGenerateCaller(o) {
+  var _a2;
+  const fetchImpl = o.fetchImpl || fetch;
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: o.parts }],
+    generationConfig: { temperature: 0, maxOutputTokens: (_a2 = o.maxOutputTokens) != null ? _a2 : MODEL_QA_MAX_OUTPUT_TOKENS, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } }
+  });
+  return async () => {
+    var _a3, _b, _c, _d, _e;
+    try {
+      const res = await withModelQaTimeout(
+        fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${o.model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": o.apiKey }, body }),
+        o.timeoutMs
+      );
+      if (!res.ok) return { error: `The model answered HTTP ${(_a3 = res.status) != null ? _a3 : "?"}.`, retry: res.status === 429 || res.status === 408 || ((_b = res.status) != null ? _b : 500) >= 500 };
+      const json = await res.json();
+      return { text: (((_e = (_d = (_c = json.candidates) == null ? void 0 : _c[0]) == null ? void 0 : _d.content) == null ? void 0 : _e.parts) || []).map((p) => p.text || "").join("") };
+    } catch (err) {
+      return { error: `${o.errorPrefix || "The final QA could not run"}: ${errText(err)}`, retry: true };
+    }
+  };
+}
+function modelQaTries(modelTries, maxTries = MODEL_QA_DEFAULT_TRIES) {
+  return Math.max(1, Math.min(maxTries, Math.floor(modelTries != null ? modelTries : maxTries)));
+}
+async function runModelQaTries(askModel, parse, o) {
+  var _a2;
+  let error = "The final QA could not run.";
+  const tries = Math.max(1, Math.floor(o.tries));
+  for (let attempt = 0; attempt < tries; attempt++) {
+    const got = await askModel();
+    if ("error" in got) {
+      error = got.error;
+      if (!got.retry) break;
+      continue;
+    }
+    if (!String((_a2 = got.text) != null ? _a2 : "").trim()) {
+      error = "The model gave an empty answer.";
+      continue;
+    }
+    const value = parse(String(got.text));
+    if (value === null || value === void 0) {
+      error = o.unreadable || "The model answer could not be read (not the required JSON).";
+      continue;
+    }
+    return { ok: true, value };
+  }
+  return { ok: false, reason: `${error} (after ${tries} ${tries === 1 ? "try" : "tries at most"})`.slice(0, 300) };
+}
+function modelQaJson(text3) {
+  const raw = String(text3 != null ? text3 : "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const j = JSON.parse(raw.slice(start, end + 1));
+    return j && typeof j === "object" && !Array.isArray(j) ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+function parseModelQaBooleans(j, keys) {
+  if (!j) return null;
+  const reasons = j.reasons && typeof j.reasons === "object" ? j.reasons : {};
+  const out = [];
+  for (const [key, check] of Object.entries(keys)) {
+    if (typeof j[key] !== "boolean") return null;
+    if (j[key] === false) out.push({ check, reason: String(reasons[key] || "failed").slice(0, 300) });
+  }
+  return out;
+}
+function coerceModelQaResult(r) {
+  if (!r || typeof r !== "object") return qaModelError("The final QA gave no answer.");
+  const x = r;
+  const failures = Array.isArray(x.failures) ? x.failures.filter((f) => f && typeof f.check === "string").map((f) => ({ check: f.check, reason: String(f.reason || "").slice(0, 300) })) : null;
+  if (!failures) return qaModelError("The final QA answer had no failure list.");
+  if (x.status === "passed" && !failures.length) return { status: "passed", failures: [], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "failed" && failures.length) return { status: "failed", failures, model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  if (x.status === "error") return { status: "error", failures: failures.length ? failures : [{ check: "qa.model", reason: "The final QA could not run." }], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
+  return qaModelError(`The final QA answer could not be read (status ${String(x.status).slice(0, 40)}).`);
+}
+function modelQaCacheKey(versionHash, scope, cacheSalt) {
+  return versionHash ? `${versionHash}|${scope}${cacheSalt ? `|${cacheSalt}` : ""}` : "";
+}
+function createModelQaCache(max = 500) {
+  const map = /* @__PURE__ */ new Map();
+  return {
+    get: (key) => key ? map.get(key) : void 0,
+    remember(key, r) {
+      if (key && (r.status === "passed" || r.status === "failed")) {
+        if (map.size >= max) map.delete(map.keys().next().value);
+        map.set(key, r);
+      }
+      return r;
+    },
+    clear: () => map.clear()
+  };
+}
+function modelQaFalsePositiveCodes(r, filed, versionHash = "") {
+  if (r.status !== "failed") return [];
+  const seen = filed && typeof filed === "object" ? filed : {};
+  return [...new Set(r.failures.map((f) => f.check).filter((c) => !MODEL_QA_NOT_A_FALSE_POSITIVE.has(c)))].filter((c) => !(versionHash && seen[c] === versionHash));
+}
+function modelQaFalsePositiveBody(input) {
+  const passed = input.preflightPassed.length ? input.preflightPassed.slice(0, 60).join(", ") : "(no required-pass list on the record)";
+  return [
+    `Preflight false positive: Gemini final QA failed **${input.qaCode}** on a ${input.itemNoun} that passed preflight 100% (${input.brandLabel}, ${input.desk}).`,
+    "",
+    `Why it failed: ${input.reason}`.slice(0, 400),
+    `Item: ${input.itemNoun} id ${input.itemId} (${input.title}). Version ${input.versionHash.slice(0, 12)}.`,
+    `Preflight checks that passed this version: ${passed}.`,
+    "",
+    "Review why preflight passed it (a missing or weak check) and fix the check or the generator, not the item. The item goes back through the pipeline on its own."
+  ].join("\n");
+}
+var PREFLIGHT_BLOCKER_LABEL, PREFLIGHT_CAUSE_MAX, PREFLIGHT_CAUSE_ATTEMPTS_MAX, INPUT_KEYS_MAX, stepKey, PREFLIGHT_MAX_RETRIES, K, OVERLAY_PNG_KEY, FIT_PNG_KEY, PNG_SIG, STILL_CROPPED_MESSAGE, STILL_UNVERIFIED_MESSAGE, pass, skip, joinReasons, imageDirective, IMAGE_DIRECTIVE, step, IMAGE_CAPTION_LADDER, IMAGE_FRAMED_LADDER, IMAGE_SIZE_LADDER, IMAGE_GALLERY_LADDER, appliesTo, d, WRITING_DIRECTIVE, PREFLIGHT_GROUPS, GROUP_BY_ID, GROUP_BY_PREFIX, AF_EXPECTED_VERTICAL, AF_PLATFORM_UI_BOTTOM_SHARE, AF_NAME_BAR_BOTTOM_SHARE, AF_NAME_BAR_MAX_SHARE, AF_MAX_UPSCALE_RATIO, AF_UPSCALE_SLACK, AF_AV_SYNC_TOLERANCE_SEC, afResult, OTHER_BRAND_RUN_MIN, STOP, MODEL_QA_DEFAULT_TRIES, MODEL_QA_TIMEOUT_MS, MODEL_QA_MAX_OUTPUT_TOKENS, errText, qaModelError, MODEL_QA_NOT_A_FALSE_POSITIVE;
 var init_dist = __esm({
   "../preflight/dist/index.js"() {
     "use strict";
@@ -1284,6 +1428,12 @@ var init_dist = __esm({
     STOP = new Set(
       "a an the and or but so of to in on at for from by with into onto over under about as is are was were be been being it its this that these those you your yours we our us they their them he she his her i me my not no do does did can could will would should just than then there here what when where which who how all any each one more most very too also up out off get got have has had".split(" ")
     );
+    MODEL_QA_DEFAULT_TRIES = 3;
+    MODEL_QA_TIMEOUT_MS = 45e3;
+    MODEL_QA_MAX_OUTPUT_TOKENS = 4096;
+    errText = (err) => err instanceof Error ? err.message.slice(0, 200) : "error";
+    qaModelError = (reason) => ({ status: "error", failures: [{ check: "qa.model", reason: reason.slice(0, 300) }], model: "", at: (/* @__PURE__ */ new Date()).toISOString() });
+    MODEL_QA_NOT_A_FALSE_POSITIVE = /* @__PURE__ */ new Set(["qa.model", "qa.opening-quote"]);
   }
 });
 
@@ -7014,7 +7164,7 @@ var init_render_version = __esm({
   "src/render-version.ts"() {
     "use strict";
     SOCIAL_VIDEO_RENDER_VERSION = 3;
-    SOCIAL_PACKAGE_VERSION = "1.5.121";
+    SOCIAL_PACKAGE_VERSION = "1.5.122";
     SOCIAL_VIDEO_LEGACY_RENDER_CUTOFF = "2026-11-29T23:22:27.000Z";
     envOf = () => typeof process !== "undefined" && process.env ? process.env : {};
   }
@@ -11342,11 +11492,12 @@ init_run();
 init_publish_gate();
 
 // src/final-qa.ts
+init_dist();
 init_final_qa_version();
 var FINAL_QA_MAX_TRIES = 3;
-var FINAL_QA_TIMEOUT_MS = 45e3;
-var FINAL_QA_MODEL_TRIES = 3;
-var FINAL_QA_MAX_OUTPUT_TOKENS = 4096;
+var FINAL_QA_TIMEOUT_MS = MODEL_QA_TIMEOUT_MS;
+var FINAL_QA_MODEL_TRIES = MODEL_QA_DEFAULT_TRIES;
+var FINAL_QA_MAX_OUTPUT_TOKENS = MODEL_QA_MAX_OUTPUT_TOKENS;
 var MAX_IMAGE_BYTES2 = 8 * 1024 * 1024;
 var MAX_VIDEO_BYTES2 = 18 * 1024 * 1024;
 var MAX_CAROUSEL = 4;
@@ -11448,23 +11599,9 @@ function openingRubricFailures(raw, asset) {
   return out;
 }
 function parseFinalQaAnswer(text3, asset) {
-  const raw = String(text3 != null ? text3 : "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  let j;
-  try {
-    j = JSON.parse(raw.slice(start, end + 1));
-  } catch (e) {
-    return null;
-  }
-  if (!j || typeof j !== "object") return null;
-  const reasons = j.reasons && typeof j.reasons === "object" ? j.reasons : {};
-  const out = [];
-  for (const [key, check] of Object.entries(KEY_TO_CHECK)) {
-    if (typeof j[key] !== "boolean") return null;
-    if (j[key] === false) out.push({ check, reason: String(reasons[key] || "failed").slice(0, 300) });
-  }
+  const j = modelQaJson(text3);
+  const out = parseModelQaBooleans(j, KEY_TO_CHECK);
+  if (!j || !out) return null;
   if (asset) {
     const opening = openingRubricFailures(j.opening, asset);
     if (!opening) return null;
@@ -11495,36 +11632,18 @@ async function makeVideoProxy(video, deadlineAt) {
   }
 }
 function result(status, failures, model, now) {
-  return { status, failures, model, at: (now ? now() : /* @__PURE__ */ new Date()).toISOString() };
+  return modelQaResult(status, failures, model, now);
 }
-async function withTimeout(p, ms) {
-  let timer;
-  try {
-    return await Promise.race([
-      p,
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
-      })
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-var FINAL_QA_CACHE = /* @__PURE__ */ new Map();
-var FINAL_QA_CACHE_MAX = 500;
+var withTimeout = withModelQaTimeout;
+var FINAL_QA_CACHE = createModelQaCache(500);
 async function runSocialFinalQa(asset, brand, deps = {}) {
-  const key = asset.versionHash ? `${asset.versionHash}|${brand.name}|${JSON.stringify([brand.allowedPeople || [], brand.demoScreenshots || null])}${asset.cacheSalt ? `|${asset.cacheSalt}` : ""}` : "";
-  const hit = key ? FINAL_QA_CACHE.get(key) : void 0;
+  const key = modelQaCacheKey(asset.versionHash, `${brand.name}|${JSON.stringify([brand.allowedPeople || [], brand.demoScreenshots || null])}`, asset.cacheSalt);
+  const hit = FINAL_QA_CACHE.get(key);
   if (hit) return hit;
-  const r = await runSocialFinalQaUncached(asset, brand, deps);
-  if (key && r.status !== "error") {
-    if (FINAL_QA_CACHE.size >= FINAL_QA_CACHE_MAX) FINAL_QA_CACHE.delete(FINAL_QA_CACHE.keys().next().value);
-    FINAL_QA_CACHE.set(key, r);
-  }
-  return r;
+  return FINAL_QA_CACHE.remember(key, await runSocialFinalQaUncached(asset, brand, deps));
 }
 async function runSocialFinalQaUncached(asset, brand, deps) {
-  var _a2, _b, _c, _d, _e;
+  var _a2, _b;
   const model = deps.model || FINAL_QA_MODEL;
   const video = String(asset.videoUrl || "").trim();
   const images = (asset.imageUrls || []).map((u) => String(u || "").trim()).filter(Boolean);
@@ -11540,22 +11659,16 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
     let askModel;
     if (deps.ask) {
       const media = video ? [{ url: video, mimeType: "video/mp4" }] : images.slice(0, MAX_CAROUSEL).map((url) => ({ url, mimeType: "image/*" }));
-      askModel = async () => {
-        try {
-          return { text: await withTimeout(deps.ask({ prompt, media }), timeoutMs) };
-        } catch (err) {
-          return { error: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, retry: true };
-        }
-      };
+      askModel = askHookCaller(deps.ask, { prompt, media }, timeoutMs);
     } else {
-      const apiKey = deps.apiKey !== void 0 ? deps.apiKey : String(typeof process !== "undefined" && ((_b = process.env) == null ? void 0 : _b.GEMINI_API_KEY) || "").trim();
+      const apiKey = geminiQaApiKey(deps.apiKey);
       if (!apiKey) return result("error", [{ check: "qa.model", reason: "GEMINI_API_KEY is not set on this deploy, so the final QA could not run." }], model, deps.now);
       const fetchImpl = deps.fetchImpl || fetch;
       const parts = [];
       for (const url of video ? [video] : images.slice(0, MAX_CAROUSEL)) {
         if (!/^https:\/\//i.test(url)) return result("failed", [{ check: "qa.media-present", reason: `Media is not a public https URL: ${url.slice(0, 120)}` }], model, deps.now);
         const res = await withTimeout(fetchImpl(url, {}), timeoutMs);
-        if (!res.ok) return result("failed", [{ check: "qa.renders", reason: `Media did not load (HTTP ${(_c = res.status) != null ? _c : "?"}).` }], model, deps.now);
+        if (!res.ok) return result("failed", [{ check: "qa.renders", reason: `Media did not load (HTTP ${(_b = res.status) != null ? _b : "?"}).` }], model, deps.now);
         const type = String(res.headers.get("content-type") || "").split(";")[0].trim();
         if (!/^(image|video)\//.test(type)) return result("failed", [{ check: "qa.renders", reason: `Media is not an image or video (${type || "no type"}).` }], model, deps.now);
         let buf = new Uint8Array(await res.arrayBuffer());
@@ -11572,46 +11685,14 @@ ${asset.caption || ""}`, brand.otherFleetBrands || []);
         parts.push({ inlineData: { mimeType: mime, data: Buffer.from(buf).toString("base64") } });
       }
       parts.push({ text: prompt });
-      const body = JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { temperature: 0, maxOutputTokens: FINAL_QA_MAX_OUTPUT_TOKENS, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } }
-      });
-      askModel = async () => {
-        var _a3, _b2, _c2, _d2, _e2;
-        try {
-          const res = await withTimeout(
-            fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body }),
-            timeoutMs
-          );
-          if (!res.ok) return { error: `The model answered HTTP ${(_a3 = res.status) != null ? _a3 : "?"}.`, retry: res.status === 429 || res.status === 408 || ((_b2 = res.status) != null ? _b2 : 500) >= 500 };
-          const json = await res.json();
-          return { text: (((_e2 = (_d2 = (_c2 = json.candidates) == null ? void 0 : _c2[0]) == null ? void 0 : _d2.content) == null ? void 0 : _e2.parts) || []).map((p) => p.text || "").join("") };
-        } catch (err) {
-          return { error: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}`, retry: true };
-        }
-      };
+      askModel = geminiGenerateCaller({ fetchImpl, apiKey, model, parts, timeoutMs, maxOutputTokens: FINAL_QA_MAX_OUTPUT_TOKENS });
     }
-    let error = "The final QA could not run.";
-    const tries = Math.max(1, Math.min(FINAL_QA_MODEL_TRIES, Math.floor((_d = deps.modelTries) != null ? _d : FINAL_QA_MODEL_TRIES)));
-    for (let attempt = 0; attempt < tries; attempt++) {
-      const got = await askModel();
-      if ("error" in got) {
-        error = got.error;
-        if (!got.retry) break;
-        continue;
-      }
-      if (!String((_e = got.text) != null ? _e : "").trim()) {
-        error = "The model gave an empty answer.";
-        continue;
-      }
-      const failures = parseFinalQaAnswer(got.text, asset);
-      if (!failures) {
-        error = "The model answer could not be read (not the required JSON, or a required quote was empty).";
-        continue;
-      }
-      return result(failures.length ? "failed" : "passed", failures, model, deps.now);
-    }
-    return result("error", [{ check: "qa.model", reason: `${error} (after ${tries} ${tries === 1 ? "try" : "tries at most"})`.slice(0, 300) }], model, deps.now);
+    const got = await runModelQaTries(askModel, (text3) => parseFinalQaAnswer(text3, asset), {
+      tries: modelQaTries(deps.modelTries, FINAL_QA_MODEL_TRIES),
+      unreadable: "The model answer could not be read (not the required JSON, or a required quote was empty)."
+    });
+    if (got.ok) return result(got.value.length ? "failed" : "passed", got.value, model, deps.now);
+    return result("error", [{ check: "qa.model", reason: got.reason }], model, deps.now);
   } catch (err) {
     return result("error", [{ check: "qa.model", reason: `The final QA could not run: ${err instanceof Error ? err.message.slice(0, 200) : "error"}` }], model, deps.now);
   }
@@ -11637,44 +11718,28 @@ function finalQaFixDirectives(failures, n, post) {
 }
 
 // src/final-qa-false-positive.ts
+init_dist();
 var QA_FALSE_POSITIVE_META = "qaFalsePositive";
 function qaFalsePositiveCodes(r, aiMeta, versionHash = "") {
-  if (r.status !== "failed") return [];
   const filed = (aiMeta == null ? void 0 : aiMeta[QA_FALSE_POSITIVE_META]) && typeof aiMeta[QA_FALSE_POSITIVE_META] === "object" ? aiMeta[QA_FALSE_POSITIVE_META] : {};
-  return [...new Set(r.failures.map((f) => f.check).filter((c) => !QA_NOT_A_FALSE_POSITIVE.has(c)))].filter((c) => !(versionHash && filed[c] === versionHash));
+  return modelQaFalsePositiveCodes(r, filed, versionHash);
 }
-var QA_NOT_A_FALSE_POSITIVE = /* @__PURE__ */ new Set(["qa.model", "qa.opening-quote"]);
 function qaFalsePositiveBody(input) {
-  const passed = input.preflightPassed.length ? input.preflightPassed.slice(0, 60).join(", ") : "(no required-pass list on the record)";
-  return [
-    `Preflight false positive: Gemini final QA failed **${input.qaCode}** on a post that passed preflight 100% (${input.brandLabel}, Social).`,
-    "",
-    `Why it failed: ${input.reason}`.slice(0, 400),
-    `Item: post id ${input.itemId} (${input.title}). Version ${input.versionHash.slice(0, 12)}.`,
-    `Preflight checks that passed this version: ${passed}.`,
-    "",
-    "Review why preflight passed it (a missing or weak check) and fix the check or the generator, not the item. The item goes back through the pipeline on its own."
-  ].join("\n");
+  return modelQaFalsePositiveBody(__spreadProps(__spreadValues({}, input), { desk: "Social", itemNoun: "post" }));
 }
 
 // src/server/store.ts
 init_apply();
 
 // src/server/check-only-rerun.ts
+init_dist();
 init_run();
 init_publish_gate();
 var CHECK_ONLY_RERUN_MAX_IDS = 10;
 var CHECK_ONLY_FINAL_QA_DEPS = { modelTries: 1 };
 var QA_MODEL_ERROR = (reason) => ({ status: "error", failures: [{ check: "qa.model", reason: reason.slice(0, 300) }], model: "", at: (/* @__PURE__ */ new Date()).toISOString() });
 function checkOnlyFinalQaResult(r) {
-  if (!r || typeof r !== "object") return QA_MODEL_ERROR("The final QA gave no answer.");
-  const x = r;
-  const failures = Array.isArray(x.failures) ? x.failures.filter((f) => f && typeof f.check === "string").map((f) => ({ check: f.check, reason: String(f.reason || "").slice(0, 300) })) : null;
-  if (!failures) return QA_MODEL_ERROR("The final QA answer had no failure list.");
-  if (x.status === "passed" && !failures.length) return { status: "passed", failures: [], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
-  if (x.status === "failed" && failures.length) return { status: "failed", failures, model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
-  if (x.status === "error") return { status: "error", failures: failures.length ? failures : [{ check: "qa.model", reason: "The final QA could not run." }], model: String(x.model || ""), at: String(x.at || (/* @__PURE__ */ new Date()).toISOString()) };
-  return QA_MODEL_ERROR(`The final QA answer could not be read (status ${String(x.status).slice(0, 40)}).`);
+  return coerceModelQaResult(r);
 }
 function parseCheckOnlyRerunBody(body) {
   if (!body || typeof body !== "object") return { ok: false, error: "Body must be JSON: { ids: string[], cacheSalt: string }." };
